@@ -18,26 +18,45 @@ function notify(online: boolean): void {
 
 /** Called by `authFetch` (or any successful network call) as an opportunistic online signal. */
 export function reportNetworkSuccess(): void {
+  lastSuccessAt = Date.now();
   notify(true);
 }
 
 /** Called wherever a request fails with a network error, as an opportunistic offline signal. */
 export function reportNetworkFailure(): void {
+  // Un fallo invalida el éxito previo: el siguiente sondeo no debe omitirse.
+  lastSuccessAt = 0;
   notify(false);
+}
+
+// Recurso estático (CDN, fuera del middleware): sondear no invoca funciones serverless.
+const PROBE_URL = "/favicon.ico";
+
+let lastSuccessAt = 0;
+
+function isDocumentHidden(): boolean {
+  return typeof document !== "undefined" && document.hidden;
 }
 
 async function pollConnectivity(): Promise<void> {
   if (typeof fetch === "undefined") return;
   try {
-    const res = await fetch("/api/v1/auth/refresh", { method: "HEAD", cache: "no-store" }).catch(
-      () => null
-    );
+    const res = await fetch(PROBE_URL, {
+      method: "HEAD",
+      cache: "no-store",
+      credentials: "omit",
+    }).catch(() => null);
     // Any response (even 4xx/5xx) proves the network path is up; only a thrown
     // exception (handled above as `null`) means genuinely offline.
     notify(res !== null);
   } catch {
     notify(false);
   }
+}
+
+// Al volver a ser visible se sondea una vez de inmediato.
+function onVisibilityChange(): void {
+  if (!isDocumentHidden()) void pollConnectivity();
 }
 
 function startGlobalListeners(): void {
@@ -47,7 +66,13 @@ function startGlobalListeners(): void {
   window.addEventListener("online", () => notify(true));
   window.addEventListener("offline", () => notify(false));
 
+  // Referencia estable: addEventListener no duplica el mismo handler tras un reset en tests.
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
   setInterval(() => {
+    if (isDocumentHidden()) return;
+    // Un éxito de red reciente ya prueba que hay conexión: no hace falta sondear.
+    if (lastSuccessAt > 0 && Date.now() - lastSuccessAt < POLL_INTERVAL_MS) return;
     void pollConnectivity();
   }, POLL_INTERVAL_MS);
 }
@@ -84,5 +109,6 @@ export function useOnlineStatus(): boolean {
 export function resetConnectivityForTests(initialOnline = true): void {
   listeners = new Set();
   currentOnline = initialOnline;
+  lastSuccessAt = 0;
   started = false;
 }

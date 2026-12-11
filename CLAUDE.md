@@ -168,7 +168,10 @@ DIRECT_URL    → conexión directa puerto 5432 (migraciones)
 
 ## Comandos frecuentes
 
+**Antes de cualquier comando de abajo (y de `npx tsc`, `npm run lint`, Playwright, etc.) corre `nvm use` en la raíz del repo.** Lee `.nvmrc` (Node 24.14.1) y fija la versión del proyecto en esa terminal. Sin eso la shell puede quedar en Node 18 (`default` de nvm) y fallan `next lint`/`build` y tests que usan `File`/`FormData` (p. ej. `ExpensesController.uploadPhoto`). Cada comando de Bash de un agente arranca una shell nueva: encadénalo así: `source ~/.nvm/nvm.sh && nvm use && <comando>`.
+
 ```bash
+nvm use              # Fija Node 24.14.1 (.nvmrc) — obligatorio antes de lo demás
 npm run dev          # Servidor de desarrollo
 npm run build        # Build de producción (verifica tipos)
 npm test             # Todos los tests
