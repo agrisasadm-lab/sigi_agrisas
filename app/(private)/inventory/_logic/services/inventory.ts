@@ -60,6 +60,8 @@ export async function listBranchInventory(
   if (status && status !== "all") params.set("status", status);
 
   async function fromCache() {
+    // El caché offline solo contiene productos asignados y activos: no hay inactivos que listar.
+    if (status === "inactive") return { items: [], total: 0, page: 1, pageSize };
     const items = await getInventoryItemsFromCache(branchId, search);
     return { items, total: items.length, page: 1, pageSize: items.length || pageSize };
   }

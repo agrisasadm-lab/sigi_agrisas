@@ -88,6 +88,7 @@ function makeLookups(overrides?: Partial<PosLookupService>): PosLookupService {
     getDosificationForSale: jest.fn(),
     getDosificationSurchargePct: jest.fn().mockResolvedValue(5),
     isProductAvailableInBranch: jest.fn().mockResolvedValue(true),
+    isProductAssignedToBranch: jest.fn().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -132,6 +133,7 @@ describe("CreateSaleUseCase — cliente por sucursal", () => {
     const lookups = makeLookups({
       getCustomer: jest.fn().mockResolvedValue({ id: "c1", isActive: true, creditLimit: null, currentBalance: 0, branchIds: [HUAJUAPAN] }),
       isProductAvailableInBranch: jest.fn().mockResolvedValue(true),
+      isProductAssignedToBranch: jest.fn().mockResolvedValue(true),
     });
     await expect(
       new CreateSaleUseCase(makeRepo(), lookups, undefined).execute(baseReq, "user-1")

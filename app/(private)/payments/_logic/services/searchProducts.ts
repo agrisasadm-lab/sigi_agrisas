@@ -13,7 +13,7 @@ export async function searchProducts(
   { search, branchId, page = 1, pageSize = 20, signal }: SearchProductsParams,
   fetchImpl = authFetch,
 ): Promise<{ items: ProductSearchResultDto[]; total: number }> {
-  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), includeInactive: "false" });
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), includeInactive: "true" }); // historial: un producto inactivado (global o en la sucursal) sigue siendo seleccionable
   const trimmed = search?.trim();
   if (trimmed) params.set("search", trimmed);
   if (branchId) params.set("branchId", branchId);

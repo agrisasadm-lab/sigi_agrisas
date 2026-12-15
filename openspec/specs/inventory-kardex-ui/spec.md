@@ -45,6 +45,13 @@ La ruta `/inventory/kardex` SHALL renderizar: filtros (Combobox de búsqueda de 
 - **WHEN** se renderiza el botón "Descargar PDF" en `/inventory/kardex`
 - **THEN** muestra el icono `picture_as_pdf`, provisto por el molecule compartido `DownloadPdfButton`, en vez del icono `print` anterior
 
+### Requirement: El buscador de producto del Kardex incluye productos inactivados
+El Combobox de producto del Kardex SHALL consultar `GET /api/v1/admin/products` con `includeInactive=true`, porque el Kardex es historial: un producto inactivado (global o en la sucursal) SHALL seguir siendo seleccionable para revisar sus movimientos.
+
+#### Scenario: Producto inactivado en la sucursal sigue seleccionable
+- **WHEN** un producto se inactiva en una sucursal y un usuario lo busca en el Combobox del Kardex de esa sucursal
+- **THEN** el producto aparece y su Kardex es consultable
+
 ### Requirement: Rebuild article action
 La vista `/inventory/kardex` SHALL mostrar un botón "Reconstruir Artículo" visible solo con `can("inventory:write")`, que pide confirmación (`ConfirmDialog`) antes de ejecutar la reconstrucción y, al terminar, refresca el encabezado y la grilla.
 

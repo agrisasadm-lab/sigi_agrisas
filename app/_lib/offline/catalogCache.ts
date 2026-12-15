@@ -12,13 +12,18 @@ async function paginate<T>(
 ): Promise<T[]> {
   const all: T[] = [];
   let page = 1;
+  let reportedTotal = 0;
   // Guard against an unbounded loop if `total` is misreported.
   for (let i = 0; i < 1000; i++) {
     const { items, total } = await fetchPage(page);
+    reportedTotal = total;
     all.push(...items);
     if (all.length >= total || items.length === 0) break;
     page += 1;
   }
+  // Paginación incompleta (página vacía a mitad de camino o tope de iteraciones): una lista parcial
+  // pasaría por completa y la purga del caché borraría productos válidos. Se trata como fallo de red.
+  if (all.length < reportedTotal) throw new NetworkError();
   return all;
 }
 

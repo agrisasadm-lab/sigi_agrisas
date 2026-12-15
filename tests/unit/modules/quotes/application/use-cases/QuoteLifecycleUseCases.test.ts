@@ -72,6 +72,7 @@ function makeLookups(overrides: Partial<PosLookupService> = {}): PosLookupServic
       // 8% (not the 5% default) to distinguish "surcharge applied" from "surcharge default" in assertions.
       return 8;
     },
+    async isProductAssignedToBranch() { return true; },
     async isProductAvailableInBranch(productId, branchId) {
       if (overrides.isProductAvailableInBranch) return overrides.isProductAvailableInBranch(productId, branchId);
       return true;

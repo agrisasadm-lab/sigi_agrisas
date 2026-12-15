@@ -77,6 +77,7 @@ function makeLookups(overrides?: Partial<PosLookupService>): PosLookupService {
     }),
     getDosificationSurchargePct: jest.fn().mockResolvedValue(7),
     isProductAvailableInBranch: jest.fn().mockResolvedValue(true),
+    isProductAssignedToBranch: jest.fn().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -244,11 +245,25 @@ describe("EditCompletedSaleUseCase", () => {
       return repo;
     }
 
-    it("no bloquea la edición por un producto que la venta ya tenía, aunque esté inactivo en la sucursal", async () => {
-      const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
+    it("no bloquea la edición por un producto que la venta ya tenía, aunque esté inactivo en la sucursal (fila existe)", async () => {
+      const lookups = makeLookups({
+        isProductAvailableInBranch: jest.fn().mockResolvedValue(false),
+        isProductAssignedToBranch: jest.fn().mockResolvedValue(true),
+      });
       const result = await new EditCompletedSaleUseCase(repoWithExistingProducts(["p1"]), lookups).execute("sale-1", baseReq);
       expect(result.dto.status).toBe("edited");
       expect(lookups.isProductAvailableInBranch).not.toHaveBeenCalled();
+    });
+
+    it("rechaza con 400 un producto que la venta ya tenía pero cuya fila de la sucursal ya no existe (desasignado)", async () => {
+      const lookups = makeLookups({
+        isProductAvailableInBranch: jest.fn().mockResolvedValue(false),
+        isProductAssignedToBranch: jest.fn().mockResolvedValue(false),
+      });
+      await expect(
+        new EditCompletedSaleUseCase(repoWithExistingProducts(["p1"]), lookups).execute("sale-1", baseReq)
+      ).rejects.toThrow("Product is not available in this branch");
+      expect(lookups.isProductAssignedToBranch).toHaveBeenCalledWith("p1", "b1");
     });
 
     it("rechaza un producto nuevo no disponible aunque la venta tenga otras líneas", async () => {

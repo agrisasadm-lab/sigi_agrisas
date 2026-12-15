@@ -3,7 +3,7 @@
  */
 import "fake-indexeddb/auto";
 import { resetOfflineDbForTests } from "../../../../../app/_lib/offline/db";
-import { resetConnectivityForTests } from "../../../../../app/_lib/offline/connectivity";
+import { resetConnectivityForTests, reportNetworkSuccess } from "../../../../../app/_lib/offline/connectivity";
 import { resetSyncEngineForTests } from "../../../../../app/_lib/offline/syncEngine";
 
 jest.mock("../../../../../app/_lib/authFetch", () => {
@@ -12,7 +12,7 @@ jest.mock("../../../../../app/_lib/authFetch", () => {
 });
 
 import { authFetch, NetworkError } from "../../../../../app/_lib/authFetch";
-import { runSyncPass } from "../../../../../app/_lib/offline/syncEngine";
+import { runSyncPass, startAutoSync } from "../../../../../app/_lib/offline/syncEngine";
 import { enqueueSale, enqueueQuote, listOutboxSales, listOutboxQuotes, markBusinessFailure } from "../../../../../app/_lib/offline/outbox";
 
 const mockAuthFetch = authFetch as jest.MockedFunction<typeof authFetch>;
@@ -146,6 +146,25 @@ describe("syncEngine — venta encolada de un producto desactivado en la sucursa
     expect(item.lastError?.httpStatus).toBe(400);
     expect(item.lastError?.message).toMatch(/ya no está disponible en la sucursal/i);
     expect(item.nextRetryAt).toBeNull();
+  });
+});
+
+describe("syncEngine — reconexión drena el outbox", () => {
+  it("al pasar de sin conexión a en línea corre un pase de sincronización y la venta encolada se sincroniza", async () => {
+    resetConnectivityForTests(false);
+    await enqueueSale({ ownerBranchId: "b1", payload: { branchId: "b1" }, localTotal: 100 });
+    mockAuthFetch.mockResolvedValue(jsonResponse(201, { id: "server-sale-1", folioNumber: 7, folioPrefix: "TK" }));
+
+    const stop = startAutoSync("b1");
+    expect(mockAuthFetch).not.toHaveBeenCalled(); // sin conexión: no se intenta
+
+    reportNetworkSuccess(); // transición offline → online (p. ej. un éxito de authFetch)
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const [item] = await listOutboxSales("b1");
+    expect(item.status).toBe("synced");
+    expect(mockAuthFetch).toHaveBeenCalledTimes(1);
+    stop();
   });
 });
 

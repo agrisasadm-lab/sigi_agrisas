@@ -37,6 +37,15 @@ describe("searchProducts (kardex)", () => {
     expect(result.items[0].id).toBe("prod-1");
   });
 
+  it("incluye includeInactive=true: el kardex es historial y un producto inactivado en la sucursal debe seguir siendo seleccionable", async () => {
+    const fetch = mockFetch(200, { items: [], total: 0 });
+    await searchProducts({ search: "NKS", branchId: "branch-1" }, fetch as never);
+
+    const calledUrl = (fetch as jest.Mock).mock.calls[0][0] as string;
+    expect(calledUrl).toContain("includeInactive=true");
+    expect(calledUrl).not.toContain("includeInactive=false");
+  });
+
   it("lanza NetworkError si la respuesta no es ok", async () => {
     const fetch = mockFetch(500, {});
     await expect(searchProducts({ search: "NKS", branchId: "b1" }, fetch as never)).rejects.toBeInstanceOf(

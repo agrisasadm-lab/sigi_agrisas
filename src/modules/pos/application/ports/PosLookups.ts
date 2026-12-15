@@ -72,4 +72,6 @@ export interface PosLookupService {
   getDosificationSurchargePct(): Promise<number>;
   /** true si existe fila de branch_inventory ACTIVA para (branchId, productId): producto asignado y habilitado en la sucursal (ambos modos de INVENTORY_SCOPE_MODE). */
   isProductAvailableInBranch(productId: string, branchId: string): Promise<boolean>;
+  /** true si existe fila de branch_inventory para (branchId, productId), activa o no. Distingue "inactivo en la sucursal" de "no asignado". */
+  isProductAssignedToBranch(productId: string, branchId: string): Promise<boolean>;
 }

@@ -53,10 +53,12 @@ describe("searchProducts (payments)", () => {
     expect((fetch as jest.Mock).mock.calls[0][0] as string).not.toContain("search=");
   });
 
-  it("siempre incluye includeInactive=false en la URL", async () => {
+  it("siempre incluye includeInactive=true: es una consulta de historial y un producto inactivado en la sucursal debe seguir siendo seleccionable", async () => {
     const fetch = mockFetch(200, { items: [], total: 0 });
-    await searchProducts({}, fetch as never);
-    expect((fetch as jest.Mock).mock.calls[0][0] as string).toContain("includeInactive=false");
+    await searchProducts({ branchId: "branch-1" }, fetch as never);
+    const url = (fetch as jest.Mock).mock.calls[0][0] as string;
+    expect(url).toContain("includeInactive=true");
+    expect(url).not.toContain("includeInactive=false");
   });
 
   it("no agrega branchId al query string cuando no se pasa", async () => {

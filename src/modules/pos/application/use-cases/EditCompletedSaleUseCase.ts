@@ -52,7 +52,9 @@ export class EditCompletedSaleUseCase {
     const snapshotInputs: Array<Omit<SnapshotItemInput, "lineSubtotal" | "lineTax" | "lineTotal">> = [];
 
     // Productos que la venta ya tenía: una venta histórica sigue siendo editable aunque el producto se
-    // haya inactivado o desasignado en la sucursal después. El gate sólo frena productos NUEVOS en la venta.
+    // haya INACTIVADO en la sucursal después (la fila existe). Si la fila ya no existe (desasignado) el
+    // movimiento de inventario no puede reaplicarse, así que se rechaza con 400 en vez de fallar en la
+    // transacción. Los productos NUEVOS en la venta exigen fila activa.
     const existingProductIds = new Set(existing.sale.items.map((i) => i.productId));
 
     for (const item of req.items) {
@@ -67,12 +69,10 @@ export class EditCompletedSaleUseCase {
       if (!product) throw new InactiveResourceError("Product not found");
       if (!product.isActive) throw new InactiveResourceError("Product");
 
-      if (
-        !existingProductIds.has(item.productId) &&
-        !(await this.lookups.isProductAvailableInBranch(item.productId, existing.sale.branchId))
-      ) {
-        throw new ProductNotAvailableInBranchError();
-      }
+      const usable = existingProductIds.has(item.productId)
+        ? await this.lookups.isProductAssignedToBranch(item.productId, existing.sale.branchId)
+        : await this.lookups.isProductAvailableInBranch(item.productId, existing.sale.branchId);
+      if (!usable) throw new ProductNotAvailableInBranchError();
 
       let unitPrice: number;
       let discountPct: number | null;

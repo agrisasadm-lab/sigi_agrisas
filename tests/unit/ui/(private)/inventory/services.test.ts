@@ -1,4 +1,7 @@
 import { NetworkError } from "../../../../../app/_lib/authFetch";
+
+jest.mock("../../../../../app/_lib/offline/catalogCache", () => ({ getInventoryItemsFromCache: jest.fn() }));
+import { getInventoryItemsFromCache } from "../../../../../app/_lib/offline/catalogCache";
 import {
   assignProduct,
   adjustStock,
@@ -160,6 +163,28 @@ describe("listBranchInventory", () => {
     );
     expect(result.total).toBe(1);
     expect(result.items[0].productCode).toBe("PROD_01");
+  });
+});
+
+describe("sin conexión: el filtro de estado respeta que el caché solo guarda productos activos", () => {
+  const cached = [{ ...toInventoryItem(BASE_DTO) }];
+  const offlineFetch = (jest.fn().mockRejectedValue(new NetworkError()) as unknown) as typeof fetch;
+
+  beforeEach(() => {
+    (getInventoryItemsFromCache as jest.Mock).mockReset().mockResolvedValue(cached);
+  });
+
+  it("status=inactive no devuelve nada (el caché no tiene productos inactivos)", async () => {
+    const result = await listBranchInventory({ branchId: "b1", page: 1, pageSize: 20, status: "inactive" }, offlineFetch);
+    expect(result.items).toEqual([]);
+    expect(result.total).toBe(0);
+  });
+
+  it("status=active y status=all devuelven los productos del caché", async () => {
+    for (const status of ["active", "all"] as const) {
+      const result = await listBranchInventory({ branchId: "b1", page: 1, pageSize: 20, status }, offlineFetch);
+      expect(result.items).toHaveLength(1);
+    }
   });
 });
 

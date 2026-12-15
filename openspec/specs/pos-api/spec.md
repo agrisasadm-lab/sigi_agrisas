@@ -877,7 +877,7 @@ A `null` `customerId` (cash sale with no customer on file) is unaffected — thi
 - **THEN** the system still returns HTTP 400 `CustomerNotAvailableInBranch` — the gate is enforced in the application layer, not only in the client
 
 ### Requirement: Gate de disponibilidad por sucursal (asignado y activo) en ambos modos
-Crear una venta (`POST /sales`) o editar una venta completada (solo para productos que la venta aún no incluía) SHALL rechazar con HTTP 400 `ProductNotAvailableInBranch` toda línea cuyo producto no tenga fila `branch_inventory` activa (`is_active=true`) en la sucursal de la venta, independientemente de `INVENTORY_SCOPE_MODE`. El check SHALL ejecutarse en la capa de aplicación tras validar producto activo y antes de resolver precios/dosificaciones; el mensaje no SHALL revelar otras sucursales ni estado en ellas.
+Crear una venta (`POST /sales`) o editar una venta completada SHALL rechazar con HTTP 400 `ProductNotAvailableInBranch` toda línea cuyo producto no tenga fila `branch_inventory` activa (`is_active=true`) en la sucursal de la venta, independientemente de `INVENTORY_SCOPE_MODE`. El check SHALL ejecutarse en la capa de aplicación tras validar producto activo y antes de resolver precios/dosificaciones; el mensaje no SHALL revelar otras sucursales ni estado en ellas.
 
 #### Scenario: Producto inactivo en la sucursal
 - **WHEN** se crea una venta en Huajuapan con un producto cuya fila de Huajuapan tiene `is_active=false`
@@ -892,5 +892,9 @@ Crear una venta (`POST /sales`) o editar una venta completada (solo para product
 - **THEN** responde 400 `ProductNotAvailableInBranch`
 
 #### Scenario: Edición de venta con un producto que la venta ya tenía
-- **WHEN** se edita una venta completada que incluye un producto que después se inactivó o desasignó en su sucursal, y el producto ya era una línea de esa venta
-- **THEN** la edición NO se rechaza por ese producto: el gate solo aplica a productos que la venta no tenía antes
+- **WHEN** se edita una venta completada que incluye un producto que después se inactivó en su sucursal (la fila de `branch_inventory` sigue existiendo con `is_active=false`), y el producto ya era una línea de esa venta
+- **THEN** la edición NO se rechaza por ese producto: para productos que la venta ya tenía solo se exige que la fila exista
+
+#### Scenario: Edición de venta con un producto ya desasignado de la sucursal
+- **WHEN** se edita una venta completada que incluye un producto cuya fila de `branch_inventory` en la sucursal ya no existe (desasignado)
+- **THEN** responde 400 `ProductNotAvailableInBranch` en vez de fallar dentro de la transacción de inventario

@@ -38,6 +38,7 @@ function makeLookups(overrides: Partial<PosLookupService> = {}): PosLookupServic
     async getDosificationSurchargePct() {
       return 5;
     },
+    async isProductAssignedToBranch() { return true; },
     async isProductAvailableInBranch() {
       return true;
     },

@@ -15,5 +15,8 @@
 - [x] 3.1 `nvm use` (Node 24.14.1, `.nvmrc`): `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`
 - [x] 3.2 Playwright local (build de producción, dev/test): `HEAD /favicon.ico` responde 200 estático; en 2 min no hay `HEAD /api/v1/auth/refresh`; con tráfico de `authFetch` el sondeo se omite y sin él corre cada 30 s; oculta 60 s sin sondeos; al volver a ser visible, 1 sondeo inmediato. Sin probar en navegador: banner offline (cubierto por tests unitarios)
 - [x] 3.3 `opsx:verify`
-- [ ] 3.4 Push y `gh pr create --base develop` (sin merge)
-- [ ] 3.5 (Manual, usuario — producción) ≥24 h tras el deploy, comparar invocaciones de funciones y Active CPU con la línea base del informe §10
+- [x] 3.4 Push y `gh pr create --base develop` (sin merge) — PR #119, mergeado
+
+## Seguimiento fuera del change
+
+Verificación operativa post-deploy, no bloquea el archivo: ≥24 h tras el deploy a producción, comparar invocaciones de funciones y Active CPU con la línea base del informe §10.

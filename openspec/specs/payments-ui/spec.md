@@ -261,6 +261,13 @@ El mapper en `_logic/services/_mappers.ts` parseará `paidAmount` de `string` a 
 
 ---
 
+### Requirement: El filtro de producto del historial de abonos incluye productos inactivados
+El buscador de producto usado como filtro del historial de abonos SHALL consultar `GET /api/v1/admin/products` con `includeInactive=true`, porque el historial es consulta de lo ya ocurrido: un producto inactivado (global o en la sucursal) SHALL seguir siendo seleccionable.
+
+#### Scenario: Producto inactivado sigue seleccionable como filtro
+- **WHEN** un producto se inactiva en una sucursal y un usuario lo busca como filtro del historial de abonos
+- **THEN** el producto aparece en los resultados del buscador
+
 ### Requirement: Payment history page
 
 El sistema SHALL proveer `app/(private)/payments/history/page.tsx` (Server Component) que renderiza `<PaymentsHistoryPage />` (Client Component). Requiere `payments:report_read`.

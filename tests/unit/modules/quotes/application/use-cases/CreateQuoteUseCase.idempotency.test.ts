@@ -27,6 +27,7 @@ function makeLookups(): PosLookupService {
     getDosificationForSale: jest.fn(),
     getDosificationSurchargePct: jest.fn().mockResolvedValue(5),
     isProductAvailableInBranch: jest.fn().mockResolvedValue(true),
+    isProductAssignedToBranch: jest.fn().mockResolvedValue(true),
   };
 }
 

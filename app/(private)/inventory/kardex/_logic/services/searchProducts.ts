@@ -16,7 +16,8 @@ export async function searchProducts(
   const params = new URLSearchParams({
     page: String(page),
     pageSize: String(pageSize),
-    includeInactive: "false",
+    // Consulta de historial: un producto inactivado (global o en la sucursal) debe seguir siendo seleccionable.
+    includeInactive: "true",
   });
   const trimmed = search?.trim();
   if (trimmed) params.set("search", trimmed);

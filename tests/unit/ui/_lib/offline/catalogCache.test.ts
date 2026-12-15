@@ -293,6 +293,52 @@ describe("catalogCache — productos inactivados o desasignados se purgan en el 
   });
 });
 
+describe("catalogCache — la purga solo ocurre tras una paginación completa", () => {
+  const product = (id: string) => ({
+    id, code: id.toUpperCase(), name: `Producto ${id}`, ivaRate: 0.16, iepsRate: null, isActive: true,
+    departmentId: "d1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", stock: 1,
+  });
+
+  function withProducts() {
+    mockCatalogEndpoints();
+    const ok = mockAuthFetch.getMockImplementation()!;
+    return (impl: (url: string) => Response | null) =>
+      mockAuthFetch.mockImplementation(async (input: string, init?: RequestInit) => impl(String(input)) ?? ok(input, init));
+  }
+
+  it("una página vacía a mitad de la paginación (total mayor que lo recibido) falla y NO borra el caché", async () => {
+    const setup = withProducts();
+    setup((url) => url.includes("/admin/products?")
+      ? jsonResponse({ items: [product("p1"), product("p2")], total: 2, page: 1, pageSize: 100 })
+      : null);
+    await refreshCatalogCache("b1");
+    expect((await searchProductsFromCache("b1", undefined)).map((p) => p.id).sort()).toEqual(["p1", "p2"]);
+
+    // El server dice que hay 2, pero la página llega vacía (respuesta defectuosa): incompleto.
+    setup((url) => url.includes("/admin/products?")
+      ? jsonResponse({ items: [], total: 2, page: 1, pageSize: 100 })
+      : null);
+    await expect(refreshCatalogCache("b1")).rejects.toThrow(NetworkError);
+
+    expect((await searchProductsFromCache("b1", undefined)).map((p) => p.id).sort()).toEqual(["p1", "p2"]);
+  });
+
+  it("una sucursal sin productos asignados (total 0) sí vacía el caché: es un estado legítimo", async () => {
+    const setup = withProducts();
+    setup((url) => url.includes("/admin/products?")
+      ? jsonResponse({ items: [product("p1")], total: 1, page: 1, pageSize: 100 })
+      : null);
+    await refreshCatalogCache("b1");
+    expect(await searchProductsFromCache("b1", undefined)).toHaveLength(1);
+
+    setup((url) => url.includes("/admin/products?")
+      ? jsonResponse({ items: [], total: 0, page: 1, pageSize: 100 })
+      : null);
+    await refreshCatalogCache("b1");
+    expect(await searchProductsFromCache("b1", undefined)).toHaveLength(0);
+  });
+});
+
 describe("catalogCache — búsqueda offline con filtro", () => {
   it("filtra por código o nombre, sin distinguir mayúsculas", async () => {
     mockCatalogEndpoints();
