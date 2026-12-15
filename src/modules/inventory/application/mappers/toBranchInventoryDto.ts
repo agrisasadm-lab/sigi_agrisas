@@ -1,7 +1,7 @@
 import { BranchInventoryView } from "../ports/BranchInventoryRepository";
 import { BranchInventoryDto } from "../dto/BranchInventoryDto";
 
-export function toBranchInventoryDto({ inventory, productCode, productName }: BranchInventoryView): BranchInventoryDto {
+export function toBranchInventoryDto({ inventory, productCode, productName, productIsActive }: BranchInventoryView): BranchInventoryDto {
   return {
     id: inventory.id,
     branchId: inventory.branchId,
@@ -12,6 +12,7 @@ export function toBranchInventoryDto({ inventory, productCode, productName }: Br
     reservedQuantity: inventory.reservedQuantity,
     reorderPoint: inventory.reorderPoint,
     isActive: inventory.isActive,
+    productIsActive,
     updatedAt: inventory.updatedAt.toISOString(),
     nearestExpirationDate: null,
     nearestExpirationLotNumber: null,

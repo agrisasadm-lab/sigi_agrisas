@@ -14,6 +14,7 @@ const ITEMS: InventoryItem[] = [
     reservedQuantity: 10,
     reorderPoint: 20,
     isActive: true,
+    productIsActive: true,
     updatedAt: new Date("2026-05-20"),
     nearestExpirationDate: null,
     nearestExpirationLotNumber: null,
@@ -29,6 +30,7 @@ const ITEMS: InventoryItem[] = [
     reservedQuantity: 0,
     reorderPoint: 50,
     isActive: true,
+    productIsActive: true,
     updatedAt: new Date("2026-05-20"),
     nearestExpirationDate: null,
     nearestExpirationLotNumber: null,
@@ -120,5 +122,34 @@ describe("InventoryTable — estado por sucursal", () => {
     render(<InventoryTable items={[{ ...ITEMS[0], isActive: false }]} canWrite={false} onToggleActive={jest.fn()} {...base} />);
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.getByText("Inactivo")).toBeInTheDocument();
+  });
+
+  describe("producto inactivo en catálogo", () => {
+    const catalogInactive = { ...ITEMS[0], isActive: true, productIsActive: false };
+
+    it("con escritura: badge 'Inactivo (catálogo)' y switch deshabilitado y apagado", () => {
+      const onToggleActive = jest.fn();
+      render(<InventoryTable items={[catalogInactive]} canWrite onToggleActive={onToggleActive} {...base} />);
+      const sw = screen.getByRole("switch", { name: /Activo en sucursal: Maíz Blanco/ });
+      expect(sw).toBeDisabled();
+      expect(sw).toHaveAttribute("aria-checked", "false");
+      expect(screen.getByText("Inactivo (catálogo)")).toBeInTheDocument();
+      fireEvent.click(sw);
+      expect(onToggleActive).not.toHaveBeenCalled();
+    });
+
+    it("solo lectura: muestra inactivo y nunca 'Activo'", () => {
+      render(<InventoryTable items={[catalogInactive]} canWrite={false} {...base} />);
+      expect(screen.getByText("Inactivo (catálogo)")).toBeInTheDocument();
+      expect(screen.queryByText("Activo")).not.toBeInTheDocument();
+    });
+
+    it("rama inactiva con producto activo: switch operable y apagado", () => {
+      render(<InventoryTable items={[{ ...ITEMS[0], isActive: false }]} canWrite onToggleActive={jest.fn()} {...base} />);
+      const sw = screen.getByRole("switch", { name: /Activo en sucursal: Maíz Blanco/ });
+      expect(sw).not.toBeDisabled();
+      expect(sw).toHaveAttribute("aria-checked", "false");
+      expect(screen.queryByText("Inactivo (catálogo)")).not.toBeInTheDocument();
+    });
   });
 });

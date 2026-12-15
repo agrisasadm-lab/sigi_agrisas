@@ -50,6 +50,8 @@ export function InventoryTable({ items, canWrite, canViewKardex = false, onAdjus
           {items.map((item, idx) => {
             const available = item.quantity - item.reservedQuantity;
             const isLow = item.quantity < item.reorderPoint;
+            const catalogInactive = !item.productIsActive;
+            const effectiveActive = item.isActive && item.productIsActive;
             return (
               <Tr
                 key={item.id}
@@ -81,16 +83,19 @@ export function InventoryTable({ items, canWrite, canViewKardex = false, onAdjus
                   )}
                 </Td>
                 <Td>
-                  {canWrite && onToggleActive ? (
-                    <Switch
-                      checked={item.isActive}
-                      onChange={(next) => onToggleActive(item, next)}
-                      disabled={!canToggleActive}
-                      aria-label={`Activo en sucursal: ${item.productName}`}
-                    />
-                  ) : (
-                    <CatalogStatusBadge isActive={item.isActive} />
-                  )}
+                  <div className="flex items-center gap-2">
+                    {canWrite && onToggleActive ? (
+                      <Switch
+                        checked={effectiveActive}
+                        onChange={(next) => onToggleActive(item, next)}
+                        disabled={!canToggleActive || catalogInactive}
+                        aria-label={`Activo en sucursal: ${item.productName}`}
+                      />
+                    ) : (
+                      !catalogInactive && <CatalogStatusBadge isActive={item.isActive} />
+                    )}
+                    {catalogInactive && <CatalogStatusBadge isActive={false} inactiveLabel="Inactivo (catálogo)" />}
+                  </div>
                 </Td>
                 {showActions && (
                   <Td>

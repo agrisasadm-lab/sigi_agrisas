@@ -28,6 +28,7 @@ export function toInventoryItem(dto: BranchInventoryDto): InventoryItem {
     reservedQuantity: dto.reservedQuantity,
     reorderPoint: dto.reorderPoint,
     isActive: dto.isActive ?? true,
+    productIsActive: dto.productIsActive ?? true,
     updatedAt: new Date(dto.updatedAt),
     nearestExpirationDate: dto.nearestExpirationDate ? new Date(dto.nearestExpirationDate) : null,
     nearestExpirationLotNumber: dto.nearestExpirationLotNumber,

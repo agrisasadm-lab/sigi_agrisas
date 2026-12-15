@@ -4,6 +4,8 @@ export interface BranchInventoryView {
   inventory: BranchInventory;
   productCode: string;
   productName: string;
+  /** `products.is_active` global; `inventory.isActive` es sólo la bandera de la sucursal. */
+  productIsActive: boolean;
 }
 
 /** active = fila activa en sucursal Y producto activo global; inactive = lo contrario; all = sin filtro. */

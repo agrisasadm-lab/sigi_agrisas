@@ -112,6 +112,16 @@ describe("ListBranchInventoryUseCase", () => {
       expect(all.total).toBe(2);
     });
 
+    it("expone productIsActive=false con isActive=true cuando el producto está inactivo en catálogo", async () => {
+      repo.setProductActive("prod-frijol", false);
+      const result = await useCase.execute({ branchId, page: 1, pageSize: 20, belowReorder: false, status: "inactive" });
+      const frijol = result.items.find((i) => i.productCode === "FRIJOL_001")!;
+      expect(frijol.isActive).toBe(true);
+      expect(frijol.productIsActive).toBe(false);
+      const all = await useCase.execute({ branchId, page: 1, pageSize: 20, belowReorder: false });
+      expect(all.items.find((i) => i.productCode === "ARROZ_001")!.productIsActive).toBe(true);
+    });
+
     it("treats a globally inactive product as inactive for status filtering", async () => {
       repo.setProductActive("prod-frijol", false);
       const active = await useCase.execute({ branchId, page: 1, pageSize: 20, belowReorder: false, status: "active" });

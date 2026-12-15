@@ -9,6 +9,8 @@ export interface InventoryItem {
   reorderPoint: number;
   /** Estado en ESTA sucursal (independiente del estado global del producto). */
   isActive: boolean;
+  /** Estado global del producto en catálogo; si es false la fila no es vendible aunque `isActive` sea true. */
+  productIsActive: boolean;
   updatedAt: Date;
   nearestExpirationDate: Date | null;
   nearestExpirationLotNumber: string | null;

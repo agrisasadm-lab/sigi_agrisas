@@ -14,6 +14,7 @@ const ITEM: InventoryItem = {
   reservedQuantity: 10,
   reorderPoint: 20,
   isActive: true,
+  productIsActive: true,
   updatedAt: new Date("2026-05-20"),
   nearestExpirationDate: null,
   nearestExpirationLotNumber: null,

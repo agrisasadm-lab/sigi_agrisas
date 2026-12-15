@@ -249,6 +249,7 @@ export async function getInventoryItemsFromCache(
     reservedQuantity: number;
     reorderPoint: number;
     isActive: boolean;
+    productIsActive: boolean;
     updatedAt: Date;
     nearestExpirationDate: Date | null;
     nearestExpirationLotNumber: string | null;
@@ -279,6 +280,8 @@ export async function getInventoryItemsFromCache(
         reservedQuantity: 0,
         reorderPoint: inv?.reorderPoint ?? 0,
         isActive: true,
+        // El caché sólo guarda productos activos asignados a la sucursal.
+        productIsActive: true,
         updatedAt: cachedAt,
         nearestExpirationDate: null,
         nearestExpirationLotNumber: null,

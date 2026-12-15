@@ -10,6 +10,8 @@ export interface BranchInventoryDto {
   reservedQuantity: number;
   reorderPoint: number;
   isActive: boolean;
+  /** Estado global del producto (`products.is_active`). Efectivo = isActive && productIsActive. */
+  productIsActive?: boolean;
   updatedAt: string;
   nearestExpirationDate: string | null;
   nearestExpirationLotNumber: string | null;

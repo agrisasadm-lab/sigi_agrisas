@@ -45,7 +45,12 @@ export class InMemoryBranchInventoryRepository implements BranchInventoryReposit
 
   private wrap(inventory: BranchInventory): BranchInventoryView {
     const info = this.productInfo.get(inventory.productId) ?? { code: "", name: "" };
-    return { inventory, productCode: info.code, productName: info.name };
+    return {
+      inventory,
+      productCode: info.code,
+      productName: info.name,
+      productIsActive: !this.productInactive.has(inventory.productId),
+    };
   }
 
   async findAll({

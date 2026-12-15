@@ -19,7 +19,7 @@ import {
 } from "@/shared/infrastructure/prisma/errors";
 
 type InventoryRow = Prisma.BranchInventoryGetPayload<{
-  include: { product: { select: { code: true; name: true } } };
+  include: { product: { select: { code: true; name: true; isActive: true } } };
 }>;
 
 interface RawRow {
@@ -33,9 +33,10 @@ interface RawRow {
   updatedAt: Date;
   productCode: string;
   productName: string;
+  productIsActive: boolean;
 }
 
-const INCLUDE_PRODUCT = { product: { select: { code: true, name: true } } } as const;
+const INCLUDE_PRODUCT = { product: { select: { code: true, name: true, isActive: true } } } as const;
 
 function toView(row: InventoryRow): BranchInventoryView {
   return {
@@ -51,6 +52,7 @@ function toView(row: InventoryRow): BranchInventoryView {
     }),
     productCode: row.product.code,
     productName: row.product.name,
+    productIsActive: row.product.isActive,
   };
 }
 
@@ -68,6 +70,7 @@ function rawToView(row: RawRow): BranchInventoryView {
     }),
     productCode: row.productCode,
     productName: row.productName,
+    productIsActive: row.productIsActive,
   };
 }
 
@@ -112,7 +115,8 @@ export class PrismaBranchInventoryRepository implements BranchInventoryRepositor
              bi.is_active AS "isActive",
              bi.updated_at AS "updatedAt",
              p.code AS "productCode",
-             p.name AS "productName"
+             p.name AS "productName",
+             p.is_active AS "productIsActive"
       FROM branch_inventory bi
       JOIN products p ON p.id = bi.product_id
       WHERE ${whereSql}
