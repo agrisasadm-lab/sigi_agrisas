@@ -8,7 +8,6 @@ import { ProductDto } from "../dto/ProductDto";
 import { toProductDto } from "../mappers/toProductDto";
 import { ProductDepartmentNotFoundError } from "../../domain/errors/ProductDepartmentNotFoundError";
 import { ProductTaxRateNotFoundError } from "../../domain/errors/ProductTaxRateNotFoundError";
-import { isBranchScopedInventory } from "@/shared/infrastructure/config/inventoryScope";
 
 export interface CreateProductResult extends ProductDto {
   autoAssignedBranchIds: string[];
@@ -38,7 +37,7 @@ export class CreateProductUseCase {
   }
 
   private async autoAssignToActiveBranches(productId: string): Promise<string[]> {
-    if (!isBranchScopedInventory() || !this.branchRepo || !this.branchInventoryRepo) return [];
+    if (!this.branchRepo || !this.branchInventoryRepo) return [];
     const { items: activeBranches } = await this.branchRepo.findAll({ page: 1, pageSize: 1000, includeInactive: false });
     const branchIds = activeBranches.map((b) => b.id);
     for (const branchId of branchIds) {

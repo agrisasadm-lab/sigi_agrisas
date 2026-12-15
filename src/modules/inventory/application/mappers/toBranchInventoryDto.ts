@@ -11,6 +11,7 @@ export function toBranchInventoryDto({ inventory, productCode, productName }: Br
     quantity: inventory.quantity,
     reservedQuantity: inventory.reservedQuantity,
     reorderPoint: inventory.reorderPoint,
+    isActive: inventory.isActive,
     updatedAt: inventory.updatedAt.toISOString(),
     nearestExpirationDate: null,
     nearestExpirationLotNumber: null,

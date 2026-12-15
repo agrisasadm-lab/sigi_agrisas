@@ -1,3 +1,5 @@
+export type InventoryStatusFilter = "all" | "active" | "inactive";
+
 export interface BranchInventoryDto {
   id: string;
   branchId: string;
@@ -7,6 +9,7 @@ export interface BranchInventoryDto {
   quantity: number;
   reservedQuantity: number;
   reorderPoint: number;
+  isActive: boolean;
   updatedAt: string;
   nearestExpirationDate: string | null;
   nearestExpirationLotNumber: string | null;
@@ -26,6 +29,7 @@ export interface ListBranchInventoryParams {
   pageSize: number;
   search?: string;
   belowReorder?: boolean;
+  status?: InventoryStatusFilter;
 }
 
 export interface AssignProductBody {
@@ -39,6 +43,7 @@ export interface UpdateInventoryBody {
   quantity?: number;
   reservedQuantity?: number;
   reorderPoint?: number;
+  isActive?: boolean;
 }
 
 export interface AdjustStockBody {

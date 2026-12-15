@@ -26,8 +26,7 @@ export interface EditCompletedSaleResult {
 export class EditCompletedSaleUseCase {
   constructor(
     private readonly saleRepo: SaleRepository,
-    private readonly lookups: PosLookupService,
-    private readonly branchScopedInventory: boolean = false
+    private readonly lookups: PosLookupService
   ) {}
 
   async execute(id: string, req: EditCompletedSaleRequest): Promise<EditCompletedSaleResult> {
@@ -64,10 +63,7 @@ export class EditCompletedSaleUseCase {
       if (!product) throw new InactiveResourceError("Product not found");
       if (!product.isActive) throw new InactiveResourceError("Product");
 
-      if (
-        this.branchScopedInventory &&
-        !(await this.lookups.isProductAvailableInBranch(item.productId, existing.sale.branchId))
-      ) {
+      if (!(await this.lookups.isProductAvailableInBranch(item.productId, existing.sale.branchId))) {
         throw new ProductNotAvailableInBranchError();
       }
 

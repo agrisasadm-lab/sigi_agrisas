@@ -157,7 +157,7 @@ describe("Inventory — branch scoping (integration real DB)", () => {
     const listProducts = new ListProductsUseCase(productRepo);
     const adjustStock = new AdjustStockUseCase(inventoryRepo);
     // branchScopedInventory=true — simula INVENTORY_SCOPE_MODE=branch sin depender de la env var del proceso.
-    const createSaleScoped = new CreateSaleUseCase(saleRepo, lookups, undefined, true);
+    const createSaleScoped = new CreateSaleUseCase(saleRepo, lookups, undefined);
     const cancelSale = new CancelSaleUseCase(saleRepo);
     const createWaybill = new CreateWaybillUseCase(waybillRepo, gateway, waybillLookupService, vehicleRepo, driverRepo);
 
@@ -189,7 +189,7 @@ describe("Inventory — branch scoping (integration real DB)", () => {
 
     it("PROD2 sin asignar a ninguna sucursal no aparece en catálogo branchScoped de branch A", async () => {
       const result = await listProducts.execute({
-        page: 1, pageSize: 50, includeInactive: false, branchId: branchAId, branchScoped: true,
+        page: 1, pageSize: 50, includeInactive: false, branchId: branchAId,
       });
       expect(result.items.find((p) => p.id === product2Id)).toBeUndefined();
     });
@@ -198,12 +198,12 @@ describe("Inventory — branch scoping (integration real DB)", () => {
       await createInventory.execute(branchAId, { productId: product2Id, quantity: 0, reorderPoint: 0 });
 
       const inBranchA = await listProducts.execute({
-        page: 1, pageSize: 50, includeInactive: false, branchId: branchAId, branchScoped: true,
+        page: 1, pageSize: 50, includeInactive: false, branchId: branchAId,
       });
       expect(inBranchA.items.find((p) => p.id === product2Id)?.stock).toBe(0);
 
       const inBranchB = await listProducts.execute({
-        page: 1, pageSize: 50, includeInactive: false, branchId: branchBId, branchScoped: true,
+        page: 1, pageSize: 50, includeInactive: false, branchId: branchBId,
       });
       expect(inBranchB.items.find((p) => p.id === product2Id)).toBeUndefined();
     });
@@ -276,7 +276,7 @@ describe("Inventory — branch scoping (integration real DB)", () => {
       expect(Number(afterDestination!.quantity)).toBe(3);
 
       const inBranchB = await listProducts.execute({
-        page: 1, pageSize: 50, includeInactive: false, branchId: branchBId, branchScoped: true,
+        page: 1, pageSize: 50, includeInactive: false, branchId: branchBId,
       });
       expect(inBranchB.items.find((p) => p.id === product2Id)?.stock).toBe(3);
     });

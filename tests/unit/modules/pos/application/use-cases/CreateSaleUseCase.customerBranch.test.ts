@@ -128,16 +128,13 @@ describe("CreateSaleUseCase — cliente por sucursal", () => {
     expect(lookups.getCustomer).not.toHaveBeenCalled();
   });
 
-  it("gate incondicional: rechaza cliente fuera de sucursal tanto con branchScopedInventory=false como =true", async () => {
+  it("gate incondicional: rechaza cliente fuera de sucursal (el gate de producto ya no depende del modo)", async () => {
     const lookups = makeLookups({
       getCustomer: jest.fn().mockResolvedValue({ id: "c1", isActive: true, creditLimit: null, currentBalance: 0, branchIds: [HUAJUAPAN] }),
       isProductAvailableInBranch: jest.fn().mockResolvedValue(true),
     });
     await expect(
-      new CreateSaleUseCase(makeRepo(), lookups, undefined, false).execute(baseReq, "user-1")
-    ).rejects.toThrow(CustomerNotAvailableInBranchError);
-    await expect(
-      new CreateSaleUseCase(makeRepo(), lookups, undefined, true).execute(baseReq, "user-1")
+      new CreateSaleUseCase(makeRepo(), lookups, undefined).execute(baseReq, "user-1")
     ).rejects.toThrow(CustomerNotAvailableInBranchError);
   });
 });

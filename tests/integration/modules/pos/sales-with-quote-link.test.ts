@@ -100,6 +100,13 @@ describe("Sales — POST /sales con quoteId (integration real DB)", () => {
     })).id;
     priceId = (await createPrice.execute(productId, { branchId, name: "Lista", price: 100, isDefault: true })).id;
     otherPriceId = (await createPrice.execute(productId, { branchId: otherBranchId, name: "Lista", price: 100, isDefault: true })).id;
+    // El gate de disponibilidad aplica en ambos modos: el producto debe estar asignado (fila activa) a cada sucursal.
+    await prisma.branchInventory.createMany({
+      data: [
+        { branchId, productId, quantity: 0 },
+        { branchId: otherBranchId, productId, quantity: 0 },
+      ],
+    });
     customerId = (await createCustomer.execute({ code: `${P}C1`, name: "Cli 1", rfc: "CLI010101001", branchIds: [branchId, otherBranchId] })).id;
     otherCustomerId = (await createCustomer.execute({ code: `${P}C2`, name: "Cli 2", rfc: "CLI020202002", branchIds: [branchId] })).id;
     // Prefijos ÚNICOS por archivo — ver comentario equivalente en quotes-branch-scoping.test.ts.

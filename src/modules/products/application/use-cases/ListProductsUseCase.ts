@@ -20,7 +20,6 @@ export class ListProductsUseCase {
       search: req.search,
       departmentId: req.departmentId,
       branchId: req.branchId,
-      branchScoped: req.branchScoped,
       satProductCode: req.satProductCode,
     });
 

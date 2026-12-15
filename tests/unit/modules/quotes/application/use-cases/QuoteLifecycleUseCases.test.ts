@@ -231,26 +231,25 @@ describe("CreateQuoteUseCase", () => {
     expect(dto.items[0].unitPrice).toBe(100);
   });
 
-  describe("gate de disponibilidad por sucursal (branchScopedInventory)", () => {
+  describe("gate de disponibilidad por sucursal (asignado y activo, ambos modos)", () => {
     it("rechaza producto no asignado a la sucursal cuando branchScopedInventory=true", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
-      const uc = new CreateQuoteUseCase(repo, lookups, true);
+      const uc = new CreateQuoteUseCase(repo, lookups);
       await expect(uc.execute(baseCreateReq, USER_ID)).rejects.toThrow("Product is not available in this branch");
     });
 
     it("permite producto asignado cuando branchScopedInventory=true", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(true) });
-      const uc = new CreateQuoteUseCase(repo, lookups, true);
+      const uc = new CreateQuoteUseCase(repo, lookups);
       const { dto } = await uc.execute(baseCreateReq, USER_ID);
       expect(dto.status).toBe("draft");
     });
 
-    it("no aplica el gate cuando branchScopedInventory=false (default)", async () => {
+    it("aplica el gate siempre (ya no depende de INVENTORY_SCOPE_MODE)", async () => {
       const isProductAvailableInBranch = jest.fn().mockResolvedValue(false);
       const uc = new CreateQuoteUseCase(repo, makeLookups({ isProductAvailableInBranch }));
-      const { dto } = await uc.execute(baseCreateReq, USER_ID);
-      expect(dto.status).toBe("draft");
-      expect(isProductAvailableInBranch).not.toHaveBeenCalled();
+      await expect(uc.execute(baseCreateReq, USER_ID)).rejects.toThrow("Product is not available in this branch");
+      expect(isProductAvailableInBranch).toHaveBeenCalled();
     });
   });
 });
@@ -354,10 +353,10 @@ describe("UpdateQuoteUseCase", () => {
     expect(dto.items[0].discountAmount).toBe(25);
   });
 
-  describe("gate de disponibilidad por sucursal (branchScopedInventory)", () => {
+  describe("gate de disponibilidad por sucursal (asignado y activo, ambos modos)", () => {
     it("rechaza producto no asignado a la sucursal cuando branchScopedInventory=true", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
-      const uc = new UpdateQuoteUseCase(repo, lookups, true);
+      const uc = new UpdateQuoteUseCase(repo, lookups);
       await expect(
         uc.execute(id, { items: [{ productId: PRODUCT_ID, productPriceId: PRICE_ID, quantity: 1 }] })
       ).rejects.toThrow("Product is not available in this branch");
@@ -365,21 +364,20 @@ describe("UpdateQuoteUseCase", () => {
 
     it("permite producto asignado cuando branchScopedInventory=true", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(true) });
-      const uc = new UpdateQuoteUseCase(repo, lookups, true);
+      const uc = new UpdateQuoteUseCase(repo, lookups);
       const { dto } = await uc.execute(id, {
         items: [{ productId: PRODUCT_ID, productPriceId: PRICE_ID, quantity: 1 }],
       });
       expect(dto.status).toBe("draft");
     });
 
-    it("no aplica el gate cuando branchScopedInventory=false (default)", async () => {
+    it("aplica el gate siempre (ya no depende de INVENTORY_SCOPE_MODE)", async () => {
       const isProductAvailableInBranch = jest.fn().mockResolvedValue(false);
       const uc = new UpdateQuoteUseCase(repo, makeLookups({ isProductAvailableInBranch }));
-      const { dto } = await uc.execute(id, {
-        items: [{ productId: PRODUCT_ID, productPriceId: PRICE_ID, quantity: 1 }],
-      });
-      expect(dto.status).toBe("draft");
-      expect(isProductAvailableInBranch).not.toHaveBeenCalled();
+      await expect(
+        uc.execute(id, { items: [{ productId: PRODUCT_ID, productPriceId: PRICE_ID, quantity: 1 }] })
+      ).rejects.toThrow("Product is not available in this branch");
+      expect(isProductAvailableInBranch).toHaveBeenCalled();
     });
   });
 });
@@ -620,13 +618,12 @@ describe("ConvertQuoteToSaleUseCase", () => {
     expect(err.actual).toBe("INVENTORY");
   });
 
-  describe("gate de disponibilidad por sucursal (branchScopedInventory)", () => {
+  describe("gate de disponibilidad por sucursal (asignado y activo, ambos modos)", () => {
     it("rechaza la conversión si el producto dejó de estar asignado a la sucursal desde que se creó la cotización", async () => {
       const uc = new ConvertQuoteToSaleUseCase(
         qRepo,
         sRepo,
-        makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) }),
-        true
+        makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) })
       );
       await expect(
         uc.execute(id, { paymentMethodId: PAYMENT_ID, folioId: FISCAL_FOLIO_ID }, USER_ID)
@@ -641,24 +638,24 @@ describe("ConvertQuoteToSaleUseCase", () => {
       const uc = new ConvertQuoteToSaleUseCase(
         qRepo,
         sRepo,
-        makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(true) }),
-        true
+        makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(true) })
       );
       const { dto } = await uc.execute(id, { paymentMethodId: PAYMENT_ID, folioId: FISCAL_FOLIO_ID }, USER_ID);
       expect(dto.status).toBe("completed");
     });
 
-    it("no aplica el gate cuando branchScopedInventory=false (default)", async () => {
+    it("aplica el gate siempre (ya no depende de INVENTORY_SCOPE_MODE)", async () => {
       const isProductAvailableInBranch = jest.fn().mockResolvedValue(false);
       const uc = new ConvertQuoteToSaleUseCase(qRepo, sRepo, makeLookups({ isProductAvailableInBranch }));
-      const { dto } = await uc.execute(id, { paymentMethodId: PAYMENT_ID, folioId: FISCAL_FOLIO_ID }, USER_ID);
-      expect(dto.status).toBe("completed");
-      expect(isProductAvailableInBranch).not.toHaveBeenCalled();
+      await expect(
+        uc.execute(id, { paymentMethodId: PAYMENT_ID, folioId: FISCAL_FOLIO_ID }, USER_ID)
+      ).rejects.toThrow("Product is not available in this branch");
+      expect(isProductAvailableInBranch).toHaveBeenCalled();
     });
 
     it("conversión idempotente no re-evalúa el gate en la segunda llamada", async () => {
       const isProductAvailableInBranch = jest.fn().mockResolvedValue(true);
-      const uc = new ConvertQuoteToSaleUseCase(qRepo, sRepo, makeLookups({ isProductAvailableInBranch }), true);
+      const uc = new ConvertQuoteToSaleUseCase(qRepo, sRepo, makeLookups({ isProductAvailableInBranch }));
       const first = await uc.execute(id, { paymentMethodId: PAYMENT_ID, folioId: FISCAL_FOLIO_ID }, USER_ID);
       const callsAfterFirst = isProductAvailableInBranch.mock.calls.length;
 

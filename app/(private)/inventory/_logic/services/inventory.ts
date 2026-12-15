@@ -27,6 +27,7 @@ export function toInventoryItem(dto: BranchInventoryDto): InventoryItem {
     quantity: dto.quantity,
     reservedQuantity: dto.reservedQuantity,
     reorderPoint: dto.reorderPoint,
+    isActive: dto.isActive ?? true,
     updatedAt: new Date(dto.updatedAt),
     nearestExpirationDate: dto.nearestExpirationDate ? new Date(dto.nearestExpirationDate) : null,
     nearestExpirationLotNumber: dto.nearestExpirationLotNumber,
@@ -48,7 +49,7 @@ async function safeRethrow(err: unknown): Promise<never> {
 const BASE = (branchId: string) => `/api/v1/admin/branches/${branchId}/inventory`;
 
 export async function listBranchInventory(
-  { branchId, page, pageSize, search, belowReorder }: ListBranchInventoryParams,
+  { branchId, page, pageSize, search, belowReorder, status }: ListBranchInventoryParams,
   fetchImpl = authFetch,
   signal?: AbortSignal,
 ): Promise<{ items: InventoryItem[]; total: number; page: number; pageSize: number }> {
@@ -56,6 +57,7 @@ export async function listBranchInventory(
   const trimmed = search?.trim();
   if (trimmed && trimmed.length >= 1) params.set("search", trimmed);
   if (belowReorder) params.set("belowReorder", "true");
+  if (status && status !== "all") params.set("status", status);
 
   async function fromCache() {
     const items = await getInventoryItemsFromCache(branchId, search);

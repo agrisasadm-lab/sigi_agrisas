@@ -21,8 +21,7 @@ export class ConvertQuoteToSaleUseCase {
   constructor(
     private readonly quoteRepo: QuoteRepository,
     private readonly saleRepo: SaleRepository,
-    private readonly lookups: PosLookupService,
-    private readonly branchScopedInventory: boolean = false
+    private readonly lookups: PosLookupService
   ) {}
 
   async execute(
@@ -61,11 +60,9 @@ export class ConvertQuoteToSaleUseCase {
     // admin unassigned the product from this branch in the meantime) — re-check here
     // so conversion fails with a clear 400 instead of falling through to the raw
     // write-layer guard in PrismaSaleRepository.createCompletedFromQuote.
-    if (this.branchScopedInventory) {
-      for (const item of existing.quote.items) {
-        if (!(await this.lookups.isProductAvailableInBranch(item.productId, existing.quote.branchId))) {
-          throw new ProductNotAvailableInBranchError();
-        }
+    for (const item of existing.quote.items) {
+      if (!(await this.lookups.isProductAvailableInBranch(item.productId, existing.quote.branchId))) {
+        throw new ProductNotAvailableInBranchError();
       }
     }
 

@@ -23,6 +23,7 @@ const BASE_DTO = {
   quantity: 100,
   reservedQuantity: 10,
   reorderPoint: 20,
+  isActive: true,
   updatedAt: "2026-05-20T00:00:00.000Z",
   nearestExpirationDate: null,
   nearestExpirationLotNumber: null,
@@ -159,5 +160,25 @@ describe("listBranchInventory", () => {
     );
     expect(result.total).toBe(1);
     expect(result.items[0].productCode).toBe("PROD_01");
+  });
+});
+
+describe("estado por sucursal (isActive / status)", () => {
+  it("listBranchInventory envía status solo si no es 'all'", async () => {
+    const fetchImpl = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [], total: 0, page: 1, pageSize: 20 }),
+    });
+    await listBranchInventory({ branchId: "b1", page: 1, pageSize: 20, status: "inactive" }, fetchImpl as never);
+    expect(String(fetchImpl.mock.calls[0][0])).toContain("status=inactive");
+    await listBranchInventory({ branchId: "b1", page: 1, pageSize: 20, status: "all" }, fetchImpl as never);
+    expect(String(fetchImpl.mock.calls[1][0])).not.toContain("status=");
+  });
+
+  it("updateInventoryItem envía isActive en el PATCH", async () => {
+    const fetchImpl = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ ...BASE_DTO, isActive: false }) });
+    const item = await updateInventoryItem({ branchId: "b1", productId: "p1", body: { isActive: false } }, fetchImpl as never);
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toEqual({ isActive: false });
+    expect(item.isActive).toBe(false);
   });
 });

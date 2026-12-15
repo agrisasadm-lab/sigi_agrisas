@@ -24,6 +24,7 @@ const listQueryFiltersSchema = z.object({
     .transform((v) => v?.trim() || undefined)
     .pipe(z.string().min(2, "search must be at least 2 characters").optional()),
   belowReorder: z.string().optional().transform((v) => v === "true"),
+  status: z.enum(["active", "inactive", "all"], { errorMap: () => ({ message: "status must be active, inactive or all" }) }).optional(),
 });
 
 const createBodySchema = z.object({
@@ -38,8 +39,14 @@ const updateBodySchema = z
     quantity: z.number().min(0, "quantity must be >= 0").optional(),
     reservedQuantity: z.number().min(0, "reservedQuantity must be >= 0").optional(),
     reorderPoint: z.number().min(0, "reorderPoint must be >= 0").optional(),
+    isActive: z.boolean({ invalid_type_error: "isActive must be a boolean" }).optional(),
   })
-  .refine((d) => d.quantity !== undefined || d.reservedQuantity !== undefined || d.reorderPoint !== undefined, {
+  .refine(
+    (d) =>
+      d.quantity !== undefined ||
+      d.reservedQuantity !== undefined ||
+      d.reorderPoint !== undefined ||
+      d.isActive !== undefined, {
     message: "At least one field must be provided",
   });
 
@@ -73,6 +80,7 @@ export class BranchInventoryController {
     const filtersParsed = listQueryFiltersSchema.safeParse({
       search: searchParams.get("search") ?? undefined,
       belowReorder: searchParams.get("belowReorder") ?? undefined,
+      status: searchParams.get("status") ?? undefined,
     });
     if (!filtersParsed.success) {
       return NextResponse.json({ error: filtersParsed.error.errors[0].message }, { status: 400 });

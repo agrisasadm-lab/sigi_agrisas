@@ -83,4 +83,52 @@ describe("ListBranchInventoryUseCase", () => {
     expect(arroz.nearestExpirationLotNumber).toBe("L-NEAR");
     expect(arroz.expiryStatus).toBe("warning");
   });
+
+  describe("status filter and isolation", () => {
+    it("exposes isActive per row and does not list other branches' products", async () => {
+      const other = await branchRepo.create({ code: "SUC2", name: "Sucursal Norte" });
+      repo.setProductInfo("prod-maiz", "MAIZ_001", "Maiz");
+      await repo.create({ branchId: other.id, productId: "prod-maiz", quantity: 3 });
+
+      const result = await useCase.execute({ branchId, page: 1, pageSize: 20, belowReorder: false });
+      expect(result.total).toBe(2);
+      expect(result.items.every((i) => i.branchId === branchId)).toBe(true);
+      expect(result.items.every((i) => i.isActive === true)).toBe(true);
+    });
+
+    it("filters by status=inactive / active / all (branch flag)", async () => {
+      const arroz = (await repo.findByBranchAndProduct(branchId, "prod-arroz"))!;
+      await repo.update(arroz.inventory.id, { isActive: false });
+
+      const inactive = await useCase.execute({ branchId, page: 1, pageSize: 20, belowReorder: false, status: "inactive" });
+      expect(inactive.total).toBe(1);
+      expect(inactive.items[0].productCode).toBe("ARROZ_001");
+
+      const active = await useCase.execute({ branchId, page: 1, pageSize: 20, belowReorder: false, status: "active" });
+      expect(active.total).toBe(1);
+      expect(active.items[0].productCode).toBe("FRIJOL_001");
+
+      const all = await useCase.execute({ branchId, page: 1, pageSize: 20, belowReorder: false, status: "all" });
+      expect(all.total).toBe(2);
+    });
+
+    it("treats a globally inactive product as inactive for status filtering", async () => {
+      repo.setProductActive("prod-frijol", false);
+      const active = await useCase.execute({ branchId, page: 1, pageSize: 20, belowReorder: false, status: "active" });
+      expect(active.items.map((i) => i.productCode)).toEqual(["ARROZ_001"]);
+    });
+
+    it("reactivar el producto global NO reactiva la fila inactiva por sucursal (estado efectivo = global AND sucursal)", async () => {
+      const arroz = (await repo.findByBranchAndProduct(branchId, "prod-arroz"))!;
+      await repo.update(arroz.inventory.id, { isActive: false });
+
+      repo.setProductActive("prod-arroz", false);
+      repo.setProductActive("prod-arroz", true);
+
+      const active = await useCase.execute({ branchId, page: 1, pageSize: 20, belowReorder: false, status: "active" });
+      expect(active.items.map((i) => i.productCode)).not.toContain("ARROZ_001");
+      const row = await repo.findByBranchAndProduct(branchId, "prod-arroz");
+      expect(row?.inventory.isActive).toBe(false);
+    });
+  });
 });

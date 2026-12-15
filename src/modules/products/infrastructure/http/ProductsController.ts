@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { parseListQuery } from "@/shared/infrastructure/http/parseListQuery";
 import { resolveScopedBranchId } from "@/modules/rbac/infrastructure/http/enforceBranchScope";
-import { isBranchScopedInventory } from "@/shared/infrastructure/config/inventoryScope";
 import { ListProductsUseCase } from "../../application/use-cases/ListProductsUseCase";
 import { GetProductUseCase } from "../../application/use-cases/GetProductUseCase";
 import { CreateProductUseCase } from "../../application/use-cases/CreateProductUseCase";
@@ -158,19 +157,17 @@ export class ProductsController {
     }
 
     let branchId = filtersParsed.data.branchId;
-    let branchScoped = false;
-    if (isBranchScopedInventory() && filtersParsed.data.branchId) {
+    // Con branchId el catálogo siempre se aísla por sucursal (asignación + estado), en ambos modos de INVENTORY_SCOPE_MODE.
+    if (filtersParsed.data.branchId) {
       const scoped = await resolveScopedBranchId(req, branchId);
       if (scoped instanceof NextResponse) return scoped;
       branchId = scoped.branchId;
-      branchScoped = true;
     }
 
     const result = await this.listUseCase.execute({
       ...parsed.data,
       ...filtersParsed.data,
       branchId,
-      branchScoped,
     });
     return NextResponse.json(result);
   }

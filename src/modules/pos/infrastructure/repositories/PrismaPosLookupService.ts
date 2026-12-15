@@ -123,8 +123,9 @@ export class PrismaPosLookupService implements PosLookupService {
   async isProductAvailableInBranch(productId: string, branchId: string): Promise<boolean> {
     const row = await this.prisma.branchInventory.findUnique({
       where: { branchId_productId: { branchId, productId } },
-      select: { productId: true },
+      select: { isActive: true },
     });
-    return row !== null;
+    // Disponible = asignado a la sucursal Y activo en ella (en ambos modos de scope).
+    return row?.isActive === true;
   }
 }

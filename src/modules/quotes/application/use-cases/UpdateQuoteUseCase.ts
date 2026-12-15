@@ -24,8 +24,7 @@ export interface UpdateQuoteResult {
 export class UpdateQuoteUseCase {
   constructor(
     private readonly repo: QuoteRepository,
-    private readonly lookups: PosLookupService,
-    private readonly branchScopedInventory: boolean = false
+    private readonly lookups: PosLookupService
   ) {}
 
   async execute(id: string, req: UpdateQuoteRequest): Promise<UpdateQuoteResult> {
@@ -82,10 +81,7 @@ export class UpdateQuoteUseCase {
       if (!product) throw new InactiveResourceError("Product not found");
       if (!product.isActive) throw new InactiveResourceError("Product");
 
-      if (
-        this.branchScopedInventory &&
-        !(await this.lookups.isProductAvailableInBranch(item.productId, existing.quote.branchId))
-      ) {
+      if (!(await this.lookups.isProductAvailableInBranch(item.productId, existing.quote.branchId))) {
         throw new ProductNotAvailableInBranchError();
       }
 

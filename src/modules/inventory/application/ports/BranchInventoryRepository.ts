@@ -6,12 +6,16 @@ export interface BranchInventoryView {
   productName: string;
 }
 
+/** active = fila activa en sucursal Y producto activo global; inactive = lo contrario; all = sin filtro. */
+export type BranchInventoryStatusFilter = "active" | "inactive" | "all";
+
 export interface FindAllBranchInventoryOptions {
   branchId: string;
   page: number;
   pageSize: number;
   search?: string;
   belowReorder?: boolean;
+  status?: BranchInventoryStatusFilter;
 }
 
 export interface CreateBranchInventoryData {
@@ -26,6 +30,7 @@ export interface UpdateBranchInventoryData {
   quantity?: number;
   reservedQuantity?: number;
   reorderPoint?: number;
+  isActive?: boolean;
 }
 
 export interface BranchInventoryRepository {

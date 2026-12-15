@@ -33,8 +33,7 @@ export class CreateSaleUseCase {
      * before persisting the sale and the corresponding quote is marked converted
      * inside the same transaction (createCompletedFromQuote path).
      */
-    private readonly quoteRepo?: QuoteRepository,
-    private readonly branchScopedInventory: boolean = false
+    private readonly quoteRepo?: QuoteRepository
   ) {}
 
   async execute(req: CreateSaleRequest, cashierId: string): Promise<CreateSaleResult> {
@@ -128,7 +127,7 @@ export class CreateSaleUseCase {
       if (!product) throw new InactiveResourceError("Product not found");
       if (!product.isActive) throw new InactiveResourceError("Product");
 
-      if (this.branchScopedInventory && !(await this.lookups.isProductAvailableInBranch(item.productId, req.branchId))) {
+      if (!(await this.lookups.isProductAvailableInBranch(item.productId, req.branchId))) {
         throw new ProductNotAvailableInBranchError();
       }
 

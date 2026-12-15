@@ -397,14 +397,17 @@ describe("ProductsController.list — branch scope mode", () => {
     else process.env.INVENTORY_SCOPE_MODE = originalMode;
   });
 
-  it("general mode (default): branchId does not filter, and does not require auth headers", async () => {
+  it("general mode (default): branchId now also isolates the catalog and requires auth headers", async () => {
     delete process.env.INVENTORY_SCOPE_MODE;
     const { ctrl, departmentId } = await buildController();
     await ctrl.create(makeCreateReq({ code: "P1", name: "Arroz", unit: "kg", departmentId }));
-    const res = await ctrl.list(makeListReq({ branchId: BRANCH_A }));
+
+    const noAuth = await ctrl.list(makeListReq({ branchId: BRANCH_A }));
+    expect(noAuth.status).toBe(401);
+
+    const res = await ctrl.list(makeListReq({ branchId: BRANCH_A }, { "x-user-id": USER_ID, "x-user-branch-id": BRANCH_A }));
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.total).toBe(1);
+    expect((await res.json()).total).toBe(0);
   });
 
   it("branch mode: unauthenticated request (no x-user-id) is rejected", async () => {
@@ -582,7 +585,7 @@ describe("ProductsController.create — auto-assign to all active branches", () 
     expect(body.autoAssignedBranchIds).toEqual([]);
   });
 
-  it("general mode: never auto-assigns even with active branches seeded", async () => {
+  it("general mode: also auto-assigns to every active branch", async () => {
     delete process.env.INVENTORY_SCOPE_MODE;
     const branchInventoryRepo = new InMemoryBranchInventoryRepository();
     const branchRepo = new InMemoryBranchRepository();
@@ -594,9 +597,9 @@ describe("ProductsController.create — auto-assign to all active branches", () 
     );
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(body.autoAssignedBranchIds).toEqual([]);
+    expect(body.autoAssignedBranchIds).toEqual([BRANCH_A]);
 
     const view = await branchInventoryRepo.findByBranchAndProduct(BRANCH_A, body.id);
-    expect(view).toBeNull();
+    expect(view?.inventory.isActive).toBe(true);
   });
 });

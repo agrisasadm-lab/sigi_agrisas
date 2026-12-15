@@ -72,7 +72,7 @@ describe("Folios — contador por sucursal (integration real DB)", () => {
   const createInventory = new CreateBranchInventoryItemUseCase(inventoryRepo, branchRepo, productRepo);
   // branchScopedInventory=true — este entorno de dev corre INVENTORY_SCOPE_MODE=branch;
   // asignar el producto a cada sucursal (abajo) satisface el gate sin depender del modo real del proceso.
-  const createSale = new CreateSaleUseCase(saleRepo, lookups, undefined, true);
+  const createSale = new CreateSaleUseCase(saleRepo, lookups, undefined);
 
   let branchAId: string;
   let branchBId: string;

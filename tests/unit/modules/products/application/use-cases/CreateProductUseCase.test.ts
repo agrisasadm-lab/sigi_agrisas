@@ -143,7 +143,7 @@ function makeBranch(id: string, overrides: Partial<{ isActive: boolean }> = {}):
   });
 }
 
-describe("CreateProductUseCase — auto-assign to all active branches (scope mode branch)", () => {
+describe("CreateProductUseCase — auto-assign to all active branches (both scope modes)", () => {
   let repo: InMemoryProductRepository;
   let deptRepo: InMemoryDepartmentRepository;
   let branchInventoryRepo: InMemoryBranchInventoryRepository;
@@ -193,13 +193,14 @@ describe("CreateProductUseCase — auto-assign to all active branches (scope mod
     expect(result.autoAssignedBranchIds).toEqual([]);
   });
 
-  it("does not auto-assign in general scope mode", async () => {
+  it("auto-assigns in general scope mode too (catalog is always branch-isolated)", async () => {
     delete process.env.INVENTORY_SCOPE_MODE;
     branchRepo.seed([makeBranch("B1")]);
     const result = await useCase.execute({ code: "ARROZ_006", name: "Arroz", unit: "kg", departmentId });
-    expect(result.autoAssignedBranchIds).toEqual([]);
+    expect(result.autoAssignedBranchIds).toEqual(["B1"]);
     const view = await branchInventoryRepo.findByBranchAndProduct("B1", result.id);
-    expect(view).toBeNull();
+    expect(view?.inventory.isActive).toBe(true);
+    expect(view?.inventory.quantity).toBe(0);
   });
 
   it("still resolves with the created product and assigns the remaining branches when one insert fails (best-effort)", async () => {

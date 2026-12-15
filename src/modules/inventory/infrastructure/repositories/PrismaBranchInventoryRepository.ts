@@ -29,6 +29,7 @@ interface RawRow {
   quantity: Prisma.Decimal | string | number;
   reservedQuantity: Prisma.Decimal | string | number;
   reorderPoint: Prisma.Decimal | string | number;
+  isActive: boolean;
   updatedAt: Date;
   productCode: string;
   productName: string;
@@ -45,6 +46,7 @@ function toView(row: InventoryRow): BranchInventoryView {
       quantity: row.quantity.toNumber(),
       reservedQuantity: row.reservedQuantity.toNumber(),
       reorderPoint: row.reorderPoint.toNumber(),
+      isActive: row.isActive,
       updatedAt: row.updatedAt,
     }),
     productCode: row.product.code,
@@ -61,6 +63,7 @@ function rawToView(row: RawRow): BranchInventoryView {
       quantity: Number(row.quantity),
       reservedQuantity: Number(row.reservedQuantity),
       reorderPoint: Number(row.reorderPoint),
+      isActive: row.isActive,
       updatedAt: row.updatedAt,
     }),
     productCode: row.productCode,
@@ -80,6 +83,7 @@ export class PrismaBranchInventoryRepository implements BranchInventoryRepositor
     pageSize,
     search,
     belowReorder,
+    status,
   }: FindAllBranchInventoryOptions): Promise<{ items: BranchInventoryView[]; total: number }> {
     const skip = (page - 1) * pageSize;
 
@@ -91,6 +95,11 @@ export class PrismaBranchInventoryRepository implements BranchInventoryRepositor
     if (belowReorder) {
       conditions.push(Prisma.sql`bi.quantity < bi.reorder_point`);
     }
+    if (status === "active") {
+      conditions.push(Prisma.sql`(bi.is_active = TRUE AND p.is_active = TRUE)`);
+    } else if (status === "inactive") {
+      conditions.push(Prisma.sql`(bi.is_active = FALSE OR p.is_active = FALSE)`);
+    }
     const whereSql = Prisma.join(conditions, " AND ");
 
     const rows = await this.prisma.$queryRaw<RawRow[]>`
@@ -100,6 +109,7 @@ export class PrismaBranchInventoryRepository implements BranchInventoryRepositor
              bi.quantity,
              bi.reserved_quantity AS "reservedQuantity",
              bi.reorder_point AS "reorderPoint",
+             bi.is_active AS "isActive",
              bi.updated_at AS "updatedAt",
              p.code AS "productCode",
              p.name AS "productName"
@@ -176,6 +186,7 @@ export class PrismaBranchInventoryRepository implements BranchInventoryRepositor
           ...(data.quantity !== undefined ? { quantity: data.quantity } : {}),
           ...(data.reservedQuantity !== undefined ? { reservedQuantity: data.reservedQuantity } : {}),
           ...(data.reorderPoint !== undefined ? { reorderPoint: data.reorderPoint } : {}),
+          ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
         },
         include: INCLUDE_PRODUCT,
       });

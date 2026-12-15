@@ -98,11 +98,7 @@ describe("CreateQuoteUseCase — cliente por sucursal", () => {
       },
     });
     await expect(
-      new CreateQuoteUseCase(repo, lookups, false).execute(baseCreateReq, USER_ID)
-    ).rejects.toThrow(CustomerNotAvailableInBranchError);
-    repo.reset();
-    await expect(
-      new CreateQuoteUseCase(repo, lookups, true).execute(baseCreateReq, USER_ID)
+      new CreateQuoteUseCase(repo, lookups).execute(baseCreateReq, USER_ID)
     ).rejects.toThrow(CustomerNotAvailableInBranchError);
   });
 });

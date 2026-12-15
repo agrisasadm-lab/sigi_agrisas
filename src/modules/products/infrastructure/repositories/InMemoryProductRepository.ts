@@ -19,6 +19,7 @@ export class InMemoryProductRepository implements ProductRepository {
   private departmentNames = new Map<string, string>();
   private taxRates = new Map<string, { code: string; name: string; rate: number }>();
   private inventory = new Map<string, number>();
+  private inactiveInBranch = new Set<string>();
 
   setDepartmentName(departmentId: string, name: string): void {
     this.departmentNames.set(departmentId, name);
@@ -30,6 +31,13 @@ export class InMemoryProductRepository implements ProductRepository {
 
   setStock(branchId: string, productId: string, quantity: number): void {
     this.inventory.set(`${branchId}:${productId}`, quantity);
+  }
+
+  /** Simula branch_inventory.is_active (default true). */
+  setBranchActive(branchId: string, productId: string, isActive: boolean): void {
+    const key = `${branchId}:${productId}`;
+    if (isActive) this.inactiveInBranch.delete(key);
+    else this.inactiveInBranch.add(key);
   }
 
   private wrap(product: Product, branchId?: string): ProductWithDepartment {
@@ -53,7 +61,6 @@ export class InMemoryProductRepository implements ProductRepository {
     search,
     departmentId,
     branchId,
-    branchScoped,
   }: FindAllProductsOptions): Promise<{ items: ProductWithDepartment[]; total: number }> {
     let items = includeInactive ? this.store : this.store.filter((p) => p.isActive);
 
@@ -61,8 +68,12 @@ export class InMemoryProductRepository implements ProductRepository {
       items = items.filter((p) => p.departmentId === departmentId);
     }
 
-    if (branchId && branchScoped) {
-      items = items.filter((p) => this.inventory.has(`${branchId}:${p.id}`));
+    if (branchId) {
+      items = items.filter((p) => {
+        const key = `${branchId}:${p.id}`;
+        if (!this.inventory.has(key)) return false;
+        return includeInactive || !this.inactiveInBranch.has(key);
+      });
     }
 
     if (search) {
@@ -149,5 +160,7 @@ export class InMemoryProductRepository implements ProductRepository {
   reset(): void {
     this.store = [];
     this.departmentNames.clear();
+    this.inventory.clear();
+    this.inactiveInBranch.clear();
   }
 }

@@ -7,6 +7,7 @@ export interface BranchInventoryDto {
   quantity: number;
   reservedQuantity: number;
   reorderPoint: number;
+  isActive: boolean;
   updatedAt: string;
   nearestExpirationDate: string | null;
   nearestExpirationLotNumber: string | null;

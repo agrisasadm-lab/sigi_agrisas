@@ -32,6 +32,7 @@ import {
   NegativeStockNotAllowedError,
 } from "../_logic/errors";
 import type { InventoryItem } from "../_logic/types/domain";
+import type { InventoryStatusFilter } from "../_logic/types/api";
 
 type ModalType = "assign" | "adjust" | "edit" | null;
 interface ActiveModal { type: ModalType; item: InventoryItem | null; }
@@ -56,6 +57,7 @@ export function InventoryPage() {
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebounce(searchInput, 300);
   const [belowReorder, setBelowReorder] = useState(false);
+  const [status, setStatus] = useState<InventoryStatusFilter>("all");
   const [modal, setModal] = useState<ActiveModal>({ type: null, item: null });
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [assignError, setAssignError] = useState<string | null>(null);
@@ -68,6 +70,7 @@ export function InventoryPage() {
     pageSize,
     search: debouncedSearch.trim() || undefined,
     belowReorder,
+    status,
   });
 
   const { isSaving, mutationError, clearError, assignOne, updateOne, adjustOne, removeOne } = useInventoryMutations();
@@ -93,6 +96,17 @@ export function InventoryPage() {
     setBelowReorder(val);
     setPage(1);
   }, []);
+
+  const handleStatusChange = useCallback((val: InventoryStatusFilter) => {
+    setStatus(val);
+    setPage(1);
+  }, []);
+
+  const handleToggleActive = useCallback(async (item: InventoryItem, next: boolean) => {
+    if (!branchId) return;
+    await updateOne(branchId, item.productId, { isActive: next });
+    refresh();
+  }, [branchId, updateOne, refresh]);
 
   const handleAssign = useCallback(async (productId: string, quantity: number, reorderPoint: number) => {
     if (!branchId) return;
@@ -193,6 +207,18 @@ export function InventoryPage() {
                   <Switch checked={belowReorder} onChange={handleBelowReorderChange} aria-label="Solo bajo punto de reorden" />
                   <span className="text-label-lg text-on-surface-variant">Solo bajo punto de reorden</span>
                 </label>
+                <div className="flex items-center gap-2 min-w-[160px]">
+                  <label htmlFor="inventory-status-filter" className="text-label-lg text-on-surface-variant shrink-0">Estado:</label>
+                  <Select
+                    id="inventory-status-filter"
+                    value={status}
+                    onChange={(e) => handleStatusChange(e.target.value as InventoryStatusFilter)}
+                  >
+                    <option value="all">Todos</option>
+                    <option value="active">Activos</option>
+                    <option value="inactive">Inactivos</option>
+                  </Select>
+                </div>
                 {canWrite === true && isOnline && (
                   <CreateButton
                     label="Asignar producto"
@@ -255,6 +281,8 @@ export function InventoryPage() {
             onAdjust={(item) => { setAdjustError(null); setAssignSuccess(null); setModal({ type: "adjust", item }); }}
             onEdit={(item) => { setAssignSuccess(null); setModal({ type: "edit", item }); }}
             onRemove={(item) => setConfirmRemoveId(item.productId)}
+            onToggleActive={handleToggleActive}
+            canToggleActive={isOnline}
             onEnter={canWrite === true && isOnline ? (item) => { setAdjustError(null); setAssignSuccess(null); setModal({ type: "adjust", item }); } : undefined}
           />
           <CatalogPagination

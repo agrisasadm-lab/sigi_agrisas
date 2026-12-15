@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { InventoryTable } from "../../../../../app/(private)/inventory/_blocks/InventoryTable";
 import type { InventoryItem } from "../../../../../app/(private)/inventory/_logic/types/domain";
 
@@ -13,6 +13,7 @@ const ITEMS: InventoryItem[] = [
     quantity: 100,
     reservedQuantity: 10,
     reorderPoint: 20,
+    isActive: true,
     updatedAt: new Date("2026-05-20"),
     nearestExpirationDate: null,
     nearestExpirationLotNumber: null,
@@ -27,6 +28,7 @@ const ITEMS: InventoryItem[] = [
     quantity: 5,
     reservedQuantity: 0,
     reorderPoint: 50,
+    isActive: true,
     updatedAt: new Date("2026-05-20"),
     nearestExpirationDate: null,
     nearestExpirationLotNumber: null,
@@ -90,5 +92,33 @@ describe("InventoryTable", () => {
     const cells = container.querySelectorAll("td");
     const availableCell = Array.from(cells).find((c) => c.textContent === "-5");
     expect(availableCell?.className).toContain("text-error");
+  });
+});
+
+describe("InventoryTable — estado por sucursal", () => {
+  const base = { onAdjust: jest.fn(), onEdit: jest.fn(), onRemove: jest.fn() };
+
+  it("con permiso de escritura muestra un switch por fila y notifica el cambio", () => {
+    const onToggleActive = jest.fn();
+    render(<InventoryTable items={[ITEMS[0]]} canWrite onToggleActive={onToggleActive} {...base} />);
+    const sw = screen.getByRole("switch", { name: /Activo en sucursal: Maíz Blanco/ });
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(sw);
+    expect(onToggleActive).toHaveBeenCalledWith(ITEMS[0], false);
+  });
+
+  it("sin conexión (canToggleActive=false) el switch queda deshabilitado", () => {
+    const onToggleActive = jest.fn();
+    render(<InventoryTable items={[ITEMS[0]]} canWrite canToggleActive={false} onToggleActive={onToggleActive} {...base} />);
+    const sw = screen.getByRole("switch", { name: /Activo en sucursal: Maíz Blanco/ });
+    expect(sw).toBeDisabled();
+    fireEvent.click(sw);
+    expect(onToggleActive).not.toHaveBeenCalled();
+  });
+
+  it("sin permiso de escritura no hay switch, solo el estado", () => {
+    render(<InventoryTable items={[{ ...ITEMS[0], isActive: false }]} canWrite={false} onToggleActive={jest.fn()} {...base} />);
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect(screen.getByText("Inactivo")).toBeInTheDocument();
   });
 });

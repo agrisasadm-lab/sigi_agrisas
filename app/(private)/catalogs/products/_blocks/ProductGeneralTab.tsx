@@ -243,7 +243,7 @@ export function ProductGeneralTab({ product, canWrite, deptOptions, onUpdated }:
       {canWrite && (
         <label className="flex items-center gap-3 cursor-pointer select-none">
           <Switch checked={isActive} onChange={setIsActive} aria-label="Activo" />
-          <span className="text-label-lg text-on-surface-variant">Activo</span>
+          <span className="text-label-lg text-on-surface-variant">Activo en catálogo — todas las sucursales</span>
         </label>
       )}
 

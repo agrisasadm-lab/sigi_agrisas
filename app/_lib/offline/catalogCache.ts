@@ -102,6 +102,14 @@ async function pullAndStoreCatalog(ownerBranchId: string): Promise<void> {
   const db = await getOfflineDb();
 
   const productsTx = db.transaction(["catalogProducts", "branchInventory"], "readwrite");
+  // Reemplazo por sucursal: un producto inactivado o desasignado en la sucursal ya no viene del
+  // server y no debe seguir vendible offline.
+  for (const stale of await productsTx.objectStore("catalogProducts").index("ownerBranchId").getAll(ownerBranchId)) {
+    if (!catalogProductIds.has(stale.id)) await productsTx.objectStore("catalogProducts").delete(stale.id);
+  }
+  for (const stale of await productsTx.objectStore("branchInventory").index("ownerBranchId").getAll(ownerBranchId)) {
+    if (!catalogProductIds.has(stale.productId)) await productsTx.objectStore("branchInventory").delete(stale.productId);
+  }
   for (const p of products) {
     await productsTx.objectStore("catalogProducts").put({ ...p, ownerBranchId });
     await productsTx.objectStore("branchInventory").put({
@@ -235,6 +243,7 @@ export async function getInventoryItemsFromCache(
     quantity: number;
     reservedQuantity: number;
     reorderPoint: number;
+    isActive: boolean;
     updatedAt: Date;
     nearestExpirationDate: Date | null;
     nearestExpirationLotNumber: string | null;
@@ -264,6 +273,7 @@ export async function getInventoryItemsFromCache(
         quantity: inv?.quantity ?? p.stock ?? 0,
         reservedQuantity: 0,
         reorderPoint: inv?.reorderPoint ?? 0,
+        isActive: true,
         updatedAt: cachedAt,
         nearestExpirationDate: null,
         nearestExpirationLotNumber: null,

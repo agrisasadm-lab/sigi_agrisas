@@ -69,40 +69,59 @@ describe("ListProductsUseCase", () => {
       expect(result.items[0].stock).toBe(42);
     });
 
-    it("con branchId pero sin registro de inventario, stock es null", async () => {
+    it("con branchId pero sin registro de inventario, el producto no se lista", async () => {
       const result = await useCase.execute({ page: 1, pageSize: 20, includeInactive: false, branchId: BRANCH_A, search: "frijol" });
-      expect(result.items[0].stock).toBeNull();
+      expect(result.items).toHaveLength(0);
+      expect(result.total).toBe(0);
     });
   });
 
-  describe("branchScoped (modo inventario por sucursal)", () => {
+  describe("aislamiento por sucursal (ambos modos, sin flag branchScoped)", () => {
     const BRANCH_A = "44444444-4444-4444-4444-444444444444";
+    const BRANCH_B = "55555555-5555-5555-5555-555555555555";
 
-    it("sin branchScoped, branchId sólo afecta stock — el catálogo no se filtra", async () => {
-      const result = await useCase.execute({ page: 1, pageSize: 20, includeInactive: false, branchId: BRANCH_A });
-      expect(result.total).toBe(3);
-    });
-
-    it("con branchScoped, excluye productos sin fila de inventario en la sucursal", async () => {
+    async function idOf(code: string) {
       const all = await useCase.execute({ page: 1, pageSize: 20, includeInactive: false });
-      const arroz = all.items.find((p) => p.code === "ARROZ_001")!;
-      repo.setStock(BRANCH_A, arroz.id, 0);
+      return all.items.find((p) => p.code === code)!.id;
+    }
 
-      const result = await useCase.execute({
-        page: 1,
-        pageSize: 20,
-        includeInactive: false,
-        branchId: BRANCH_A,
-        branchScoped: true,
-      });
+    it("con branchId, excluye productos sin fila de inventario en la sucursal", async () => {
+      repo.setStock(BRANCH_A, await idOf("ARROZ_001"), 0);
+
+      const result = await useCase.execute({ page: 1, pageSize: 20, includeInactive: false, branchId: BRANCH_A });
       expect(result.total).toBe(1);
-      expect(result.items).toHaveLength(1);
       expect(result.items[0].code).toBe("ARROZ_001");
       expect(result.items[0].stock).toBe(0);
     });
 
-    it("con branchScoped pero sin branchId, no filtra (nada que scopear)", async () => {
-      const result = await useCase.execute({ page: 1, pageSize: 20, includeInactive: false, branchScoped: true });
+    it("producto asignado solo a otra sucursal no aparece", async () => {
+      repo.setStock(BRANCH_B, await idOf("JABON_001"), 5);
+      const result = await useCase.execute({ page: 1, pageSize: 20, includeInactive: false, branchId: BRANCH_A });
+      expect(result.items.map((p) => p.code)).not.toContain("JABON_001");
+    });
+
+    it("producto inactivo en la sucursal no aparece (pero sí en la otra)", async () => {
+      const arrozId = await idOf("ARROZ_001");
+      repo.setStock(BRANCH_A, arrozId, 3);
+      repo.setStock(BRANCH_B, arrozId, 3);
+      repo.setBranchActive(BRANCH_A, arrozId, false);
+
+      const a = await useCase.execute({ page: 1, pageSize: 20, includeInactive: false, branchId: BRANCH_A });
+      const b = await useCase.execute({ page: 1, pageSize: 20, includeInactive: false, branchId: BRANCH_B });
+      expect(a.items.map((p) => p.code)).not.toContain("ARROZ_001");
+      expect(b.items.map((p) => p.code)).toContain("ARROZ_001");
+    });
+
+    it("includeInactive=true incluye filas inactivas en la sucursal", async () => {
+      const arrozId = await idOf("ARROZ_001");
+      repo.setStock(BRANCH_A, arrozId, 3);
+      repo.setBranchActive(BRANCH_A, arrozId, false);
+      const result = await useCase.execute({ page: 1, pageSize: 20, includeInactive: true, branchId: BRANCH_A });
+      expect(result.items.map((p) => p.code)).toContain("ARROZ_001");
+    });
+
+    it("sin branchId el listado es global", async () => {
+      const result = await useCase.execute({ page: 1, pageSize: 20, includeInactive: false });
       expect(result.total).toBe(3);
     });
   });

@@ -438,25 +438,26 @@ describe("CreateSaleUseCase", () => {
     });
   });
 
-  describe("gate de disponibilidad por sucursal (branchScopedInventory)", () => {
-    it("rechaza producto no asignado a la sucursal cuando branchScopedInventory=true", async () => {
+  describe("gate de disponibilidad por sucursal (asignado y activo, ambos modos)", () => {
+    it("rechaza producto no asignado a la sucursal", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
       await expect(
-        new CreateSaleUseCase(makeRepo(), lookups, undefined, true).execute(baseReq, "user-1")
+        new CreateSaleUseCase(makeRepo(), lookups, undefined).execute(baseReq, "user-1")
       ).rejects.toThrow("Product is not available in this branch");
     });
 
-    it("permite producto asignado (aunque con stock 0) cuando branchScopedInventory=true", async () => {
+    it("permite producto asignado (aunque con stock 0)", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(true) });
-      const result = await new CreateSaleUseCase(makeRepo(), lookups, undefined, true).execute(baseReq, "user-1");
+      const result = await new CreateSaleUseCase(makeRepo(), lookups, undefined).execute(baseReq, "user-1");
       expect(result.dto.status).toBe("completed");
     });
 
-    it("no aplica el gate cuando branchScopedInventory=false (default)", async () => {
+    it("aplica el gate siempre (ya no depende de INVENTORY_SCOPE_MODE)", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
-      const result = await new CreateSaleUseCase(makeRepo(), lookups).execute(baseReq, "user-1");
-      expect(result.dto.status).toBe("completed");
-      expect(lookups.isProductAvailableInBranch).not.toHaveBeenCalled();
+      await expect(new CreateSaleUseCase(makeRepo(), lookups).execute(baseReq, "user-1")).rejects.toThrow(
+        "Product is not available in this branch"
+      );
+      expect(lookups.isProductAvailableInBranch).toHaveBeenCalled();
     });
   });
 });

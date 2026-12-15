@@ -268,6 +268,31 @@ describe("catalogCache — dosificaciones reemplazadas en cada sync", () => {
   });
 });
 
+describe("catalogCache — productos inactivados o desasignados se purgan en el sync", () => {
+  it("un producto que el server ya no devuelve para la sucursal desaparece de la búsqueda offline", async () => {
+    mockCatalogEndpoints();
+    const ok = mockAuthFetch.getMockImplementation()!;
+    const product = (id: string) => ({
+      id, code: id.toUpperCase(), name: `Producto ${id}`, ivaRate: 0.16, iepsRate: null, isActive: true,
+      departmentId: "d1", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", stock: 1,
+    });
+    const productsWith = (ids: string[]) =>
+      mockAuthFetch.mockImplementation(async (input: string, init?: RequestInit) =>
+        String(input).includes("/admin/products?")
+          ? jsonResponse({ items: ids.map(product), total: ids.length, page: 1, pageSize: 100 })
+          : ok(input, init)
+      );
+
+    productsWith(["p1", "p2"]);
+    await refreshCatalogCache("b1");
+    expect((await searchProductsFromCache("b1", undefined)).map((p) => p.id).sort()).toEqual(["p1", "p2"]);
+
+    productsWith(["p1"]); // p2 inactivado/desasignado en la sucursal
+    await refreshCatalogCache("b1");
+    expect((await searchProductsFromCache("b1", undefined)).map((p) => p.id)).toEqual(["p1"]);
+  });
+});
+
 describe("catalogCache — búsqueda offline con filtro", () => {
   it("filtra por código o nombre, sin distinguir mayúsculas", async () => {
     mockCatalogEndpoints();

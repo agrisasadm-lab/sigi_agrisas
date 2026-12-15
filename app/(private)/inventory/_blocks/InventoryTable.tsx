@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Icon } from "../../../_components/atoms/Icon/Icon";
+import { Switch } from "../../../_components/atoms/Switch/Switch";
+import { CatalogStatusBadge } from "../../catalogs/_blocks/CatalogStatusBadge";
 import { Button } from "../../../_components/atoms/Button/Button";
 import { IconButton } from "../../../_components/atoms/IconButton/IconButton";
 import { Table, THead, TBody, Tr, Th, Td } from "../../../_components/molecules/DataTable/DataTable";
@@ -17,10 +19,13 @@ interface InventoryTableProps {
   onAdjust: (item: InventoryItem) => void;
   onEdit: (item: InventoryItem) => void;
   onRemove: (item: InventoryItem) => void;
+  onToggleActive?: (item: InventoryItem, next: boolean) => void;
+  /** false (sin conexión) deshabilita el switch de estado: el PATCH requiere red. */
+  canToggleActive?: boolean;
   onEnter?: (item: InventoryItem) => void;
 }
 
-export function InventoryTable({ items, canWrite, canViewKardex = false, onAdjust, onEdit, onRemove, onEnter }: InventoryTableProps) {
+export function InventoryTable({ items, canWrite, canViewKardex = false, onAdjust, onEdit, onRemove, onToggleActive, canToggleActive = true, onEnter }: InventoryTableProps) {
   const noop = () => {};
   const { getRowProps } = useTableKeyboard(items, onEnter ?? noop);
   const showActions = canWrite || canViewKardex;
@@ -37,6 +42,7 @@ export function InventoryTable({ items, canWrite, canViewKardex = false, onAdjus
             <Th align="right" className="font-medium normal-case tracking-normal">Disponible</Th>
             <Th align="right" className="font-medium normal-case tracking-normal">P. reorden</Th>
             <Th className="font-medium normal-case tracking-normal">Caducidad</Th>
+            <Th className="font-medium normal-case tracking-normal">Estado en sucursal</Th>
             {showActions && <Th className="font-medium normal-case tracking-normal">Acciones</Th>}
           </Tr>
         </THead>
@@ -72,6 +78,18 @@ export function InventoryTable({ items, canWrite, canViewKardex = false, onAdjus
                         </span>
                       )}
                     </div>
+                  )}
+                </Td>
+                <Td>
+                  {canWrite && onToggleActive ? (
+                    <Switch
+                      checked={item.isActive}
+                      onChange={(next) => onToggleActive(item, next)}
+                      disabled={!canToggleActive}
+                      aria-label={`Activo en sucursal: ${item.productName}`}
+                    />
+                  ) : (
+                    <CatalogStatusBadge isActive={item.isActive} />
                   )}
                 </Td>
                 {showActions && (

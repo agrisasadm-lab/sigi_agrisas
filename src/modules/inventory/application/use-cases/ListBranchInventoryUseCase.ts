@@ -30,6 +30,7 @@ export class ListBranchInventoryUseCase {
       pageSize,
       search: req.search,
       belowReorder: req.belowReorder,
+      status: req.status,
     });
 
     const dtos = items.map(toBranchInventoryDto);

@@ -159,6 +159,13 @@ describe("Quotes — branch scoping a nivel controller (integration real DB)", (
     })).id;
     priceAId = (await createPrice.execute(productId, { branchId: branchAId, name: "Lista", price: 100, isDefault: true })).id;
     priceBId = (await createPrice.execute(productId, { branchId: branchBId, name: "Lista", price: 100, isDefault: true })).id;
+    // El gate de disponibilidad aplica en ambos modos: el producto debe estar asignado (fila activa) a cada sucursal.
+    await prisma.branchInventory.createMany({
+      data: [
+        { branchId: branchAId, productId, quantity: 0 },
+        { branchId: branchBId, productId, quantity: 0 },
+      ],
+    });
     customerId = (await createCustomer.execute({ code: `${P}C`, name: "Cliente Scope", rfc: "CSP010101001", branchIds: [branchAId, branchBId] })).id;
     // Prefijos ÚNICOS por archivo (no "COT"/"FAC" genéricos): allocateBranchFolio ahora
     // sólo trata como branch-scoped los códigos EXACTOS {TK,TC,COT,CP} — un folio de
@@ -189,7 +196,7 @@ describe("Quotes — branch scoping a nivel controller (integration real DB)", (
       }, adminHeaders)
     );
     quoteInBId = (await b.json()).id;
-  });
+  }, 120_000);
 
   describe("operator sin bypass asignado a sucursal A", () => {
     const operatorA = (): Record<string, string> => ({

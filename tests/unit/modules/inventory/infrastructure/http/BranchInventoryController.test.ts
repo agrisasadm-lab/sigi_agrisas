@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { rbacContainer } from "@/modules/rbac/infrastructure/di/container";
 import { BranchInventoryController } from "@/modules/inventory/infrastructure/http/BranchInventoryController";
 import { InMemoryBranchInventoryRepository } from "@/modules/inventory/infrastructure/repositories/InMemoryBranchInventoryRepository";
 import { InMemoryInventoryLotRepository } from "@/modules/inventory/infrastructure/repositories/InMemoryInventoryLotRepository";
@@ -80,5 +81,34 @@ describe("BranchInventoryController — Zod validation", () => {
     expect(res.status).toBe(400);
     const body = await res.json();
     expect(body.error).toMatch(/at least one field/i);
+  });
+});
+
+describe("BranchInventoryController — isActive / status validation", () => {
+  it("rejects a non-boolean isActive on update (400 before scope)", async () => {
+    const res = await buildController().update(
+      makeReq("http://localhost/inv", { isActive: "no" }),
+      BRANCH_ID,
+      PRODUCT_ID
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/isActive/i);
+  });
+
+  it("rejects an update with no fields (isActive undefined)", async () => {
+    const res = await buildController().update(makeReq("http://localhost/inv", {}), BRANCH_ID, PRODUCT_ID);
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects an invalid status filter on list", async () => {
+    const authz = { userCan: jest.fn().mockResolvedValue(true) };
+    const req = new NextRequest(`http://localhost/inv?status=bogus`, {
+      method: "GET",
+      headers: { "x-user-id": "u1", "x-user-branch-id": BRANCH_ID },
+    });
+    const ctrl = buildController() as unknown as { list: (r: NextRequest, b: string) => Promise<Response> };
+    jest.spyOn(rbacContainer.authorizationService, "userCan").mockImplementation(authz.userCan);
+    const res = await ctrl.list(req, BRANCH_ID);
+    expect(res.status).toBe(400);
   });
 });

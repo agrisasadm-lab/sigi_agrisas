@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { listBranchInventory } from "../services/inventory";
 import type { InventoryItem } from "../types/domain";
+import type { InventoryStatusFilter } from "../types/api";
 
 interface UseBranchInventoryParams {
   branchId?: string;
@@ -10,6 +11,7 @@ interface UseBranchInventoryParams {
   pageSize: number;
   search?: string;
   belowReorder?: boolean;
+  status?: InventoryStatusFilter;
 }
 
 interface UseBranchInventoryResult {
@@ -26,6 +28,7 @@ export function useBranchInventory({
   pageSize,
   search,
   belowReorder,
+  status,
 }: UseBranchInventoryParams): UseBranchInventoryResult {
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -46,7 +49,7 @@ export function useBranchInventory({
     setIsLoading(true);
     setError(null);
 
-    listBranchInventory({ branchId, page, pageSize, search, belowReorder }, undefined, controller.signal)
+    listBranchInventory({ branchId, page, pageSize, search, belowReorder, status }, undefined, controller.signal)
       .then((data) => {
         if (cancelled) return;
         setItems(data.items);
@@ -64,7 +67,7 @@ export function useBranchInventory({
       cancelled = true;
       controller.abort();
     };
-  }, [branchId, page, pageSize, search, belowReorder, tick]);
+  }, [branchId, page, pageSize, search, belowReorder, status, tick]);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 

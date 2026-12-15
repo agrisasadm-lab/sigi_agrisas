@@ -103,6 +103,8 @@ describe("Quotes — edge cases del ciclo de vida (integration real DB)", () => 
     productId = product.id;
     const price = await createPrice.execute(productId, { branchId: branchId, name: "Lista", price: 100, isDefault: true });
     priceId = price.id;
+    // El gate de disponibilidad aplica en ambos modos: el producto debe estar asignado (fila activa) a la sucursal.
+    await prisma.branchInventory.create({ data: { branchId, productId, quantity: 0 } });
     const customer = await createCustomer.execute({ code: `${P}C1`, name: "Cliente Edge", rfc: "CED010101002", branchIds: [branchId] });
     customerId = customer.id;
     // Prefijos ÚNICOS por archivo — ver comentario equivalente en quotes-branch-scoping.test.ts.

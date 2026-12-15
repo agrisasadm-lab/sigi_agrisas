@@ -5,6 +5,8 @@ export interface BranchInventoryProps {
   quantity: number;
   reservedQuantity: number;
   reorderPoint: number;
+  /** Estado por sucursal (independiente de products.is_active). Default true. */
+  isActive?: boolean;
   updatedAt: Date;
 }
 
@@ -15,6 +17,7 @@ export class BranchInventory {
   readonly quantity: number;
   readonly reservedQuantity: number;
   readonly reorderPoint: number;
+  readonly isActive: boolean;
   readonly updatedAt: Date;
 
   private constructor(props: BranchInventoryProps) {
@@ -24,6 +27,7 @@ export class BranchInventory {
     this.quantity = props.quantity;
     this.reservedQuantity = props.reservedQuantity;
     this.reorderPoint = props.reorderPoint;
+    this.isActive = props.isActive ?? true;
     this.updatedAt = props.updatedAt;
   }
 

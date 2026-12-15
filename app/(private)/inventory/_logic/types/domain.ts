@@ -7,6 +7,8 @@ export interface InventoryItem {
   quantity: number;
   reservedQuantity: number;
   reorderPoint: number;
+  /** Estado en ESTA sucursal (independiente del estado global del producto). */
+  isActive: boolean;
   updatedAt: Date;
   nearestExpirationDate: Date | null;
   nearestExpirationLotNumber: string | null;

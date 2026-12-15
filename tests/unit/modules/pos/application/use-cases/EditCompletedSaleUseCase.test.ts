@@ -223,24 +223,25 @@ describe("EditCompletedSaleUseCase", () => {
   });
 
   describe("gate de disponibilidad por sucursal (branchScopedInventory)", () => {
-    it("rechaza producto no asignado a la sucursal cuando branchScopedInventory=true", async () => {
+    it("rechaza producto no asignado a la sucursal", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
       await expect(
-        new EditCompletedSaleUseCase(makeRepo("completed"), lookups, true).execute("sale-1", baseReq)
+        new EditCompletedSaleUseCase(makeRepo("completed"), lookups).execute("sale-1", baseReq)
       ).rejects.toThrow("Product is not available in this branch");
     });
 
-    it("permite producto asignado cuando branchScopedInventory=true", async () => {
+    it("permite producto asignado", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(true) });
-      const result = await new EditCompletedSaleUseCase(makeRepo("completed"), lookups, true).execute("sale-1", baseReq);
+      const result = await new EditCompletedSaleUseCase(makeRepo("completed"), lookups).execute("sale-1", baseReq);
       expect(result.dto.status).toBe("edited");
     });
 
-    it("no aplica el gate cuando branchScopedInventory=false (default)", async () => {
+    it("aplica el gate siempre (ya no depende de INVENTORY_SCOPE_MODE)", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
-      const result = await new EditCompletedSaleUseCase(makeRepo("completed"), lookups).execute("sale-1", baseReq);
-      expect(result.dto.status).toBe("edited");
-      expect(lookups.isProductAvailableInBranch).not.toHaveBeenCalled();
+      await expect(
+        new EditCompletedSaleUseCase(makeRepo("completed"), lookups).execute("sale-1", baseReq)
+      ).rejects.toThrow("Product is not available in this branch");
+      expect(lookups.isProductAvailableInBranch).toHaveBeenCalled();
     });
   });
 

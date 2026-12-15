@@ -106,7 +106,9 @@ describe("InventoryPage — gating del selector de sucursal", () => {
 
     render(<InventoryPage />);
 
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    // Sin selector de sucursal (el único combobox permitido es el filtro de estado).
+    expect(screen.queryByText("Selecciona una sucursal")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Estado:")).toBeInTheDocument();
     expect(screen.getByText("Sucursal Centro")).toBeInTheDocument();
     expect(useBranchInventorySpy).toHaveBeenCalledWith(
       expect.objectContaining({ branchId: "branch-1" })
@@ -197,6 +199,7 @@ describe("InventoryPage — banner de éxito post-asignación", () => {
     quantity: 10,
     reservedQuantity: 0,
     reorderPoint: 5,
+    isActive: true,
     updatedAt: new Date("2026-01-01"),
     nearestExpirationDate: null,
     nearestExpirationLotNumber: null,

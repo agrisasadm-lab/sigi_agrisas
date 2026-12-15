@@ -462,6 +462,7 @@ model BranchInventory {
   quantity               Decimal   @default(0) @db.Decimal(14, 4)
   reservedQuantity       Decimal   @default(0) @map("reserved_quantity") @db.Decimal(14, 4)
   reorderPoint           Decimal   @default(0) @map("reorder_point") @db.Decimal(14, 4)
+  isActive               Boolean   @default(true) @map("is_active")
   updatedAt              DateTime  @updatedAt @map("updated_at")
   lastLowStockNotifiedAt DateTime? @map("last_low_stock_notified_at")
 
