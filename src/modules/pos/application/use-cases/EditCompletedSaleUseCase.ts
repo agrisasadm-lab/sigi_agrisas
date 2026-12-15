@@ -51,6 +51,10 @@ export class EditCompletedSaleUseCase {
     const calcLines: SaleLineInput[] = [];
     const snapshotInputs: Array<Omit<SnapshotItemInput, "lineSubtotal" | "lineTax" | "lineTotal">> = [];
 
+    // Productos que la venta ya tenía: una venta histórica sigue siendo editable aunque el producto se
+    // haya inactivado o desasignado en la sucursal después. El gate sólo frena productos NUEVOS en la venta.
+    const existingProductIds = new Set(existing.sale.items.map((i) => i.productId));
+
     for (const item of req.items) {
       if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
         throw new Error("quantity must be > 0");
@@ -63,7 +67,10 @@ export class EditCompletedSaleUseCase {
       if (!product) throw new InactiveResourceError("Product not found");
       if (!product.isActive) throw new InactiveResourceError("Product");
 
-      if (!(await this.lookups.isProductAvailableInBranch(item.productId, existing.sale.branchId))) {
+      if (
+        !existingProductIds.has(item.productId) &&
+        !(await this.lookups.isProductAvailableInBranch(item.productId, existing.sale.branchId))
+      ) {
         throw new ProductNotAvailableInBranchError();
       }
 

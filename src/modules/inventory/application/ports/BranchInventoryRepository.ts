@@ -41,4 +41,6 @@ export interface BranchInventoryRepository {
   /** Atomically adds `delta` to quantity, rejecting if the result would be negative. */
   adjust(id: string, delta: number, reason?: string | null): Promise<BranchInventoryView>;
   delete(id: string): Promise<void>;
+  /** IDs de productos asignados a la sucursal, activos en ella Y activos globalmente (mismo criterio que el catálogo por sucursal). */
+  findActiveProductIdsByBranch(branchId: string): Promise<string[]>;
 }

@@ -247,25 +247,25 @@ The system SHALL NOT expose any endpoint or query that returns a single "total s
 - **THEN** the POS SHALL call `GET /branches/<id>/inventory/<productId>` per branch and aggregate client-side, OR a future analytics endpoint SHALL be added in a subsequent change
 
 ### Requirement: Configurable inventory scope mode
-The system SHALL support a deployment-level inventory scope mode, controlled by the environment variable `INVENTORY_SCOPE_MODE`, with two values: `general` (default — used when the variable is unset or holds any other value) and `branch`. The mode SHALL be read only by the infrastructure layer (repositories, DI containers, HTTP controllers); domain entities and application use cases SHALL receive the mode as an injected value, never read the environment directly.
+El sistema SHALL soportar un modo de alcance de inventario a nivel de despliegue, controlado por la variable de entorno `INVENTORY_SCOPE_MODE`, con valores `general` (default: variable ausente o cualquier otro valor) y `branch`. El modo SHALL leerse solo en la capa de infraestructura; el dominio y los use cases lo reciben inyectado, nunca leen el entorno.
 
-In `general` mode, the system behaves exactly as before this capability was introduced: the product catalog is not filtered by branch, and any product can be sold, quoted, or moved in any branch regardless of `branch_inventory` rows.
+En ambos modos, una fila `branch_inventory` para `(branch_id, product_id)` representa que el producto ESTÁ ASIGNADO a esa sucursal (`quantity = 0` significa "asignado, sin stock"; la AUSENCIA de fila significa no disponible) y su `is_active` indica si está habilitado en ella. Esta asignación SHALL ser consumida siempre por el filtrado de catálogo (`products-api`, `catalog-pricing`, caché offline) y por los gates de venta/cotización (`pos-api`, `quotes-api`), independientemente del modo. El modo SHALL conservar únicamente su efecto sobre los movimientos: en `branch`, las salidas de venta no crean filas faltantes; en `general` se mantiene la auto-creación histórica de filas por movimientos. No se requiere migración de esquema para cambiar de modo.
 
-In `branch` mode, a `branch_inventory` row for `(branch_id, product_id)` carries a second meaning beyond quantity: it represents that the product IS ASSIGNED to (available in) that branch. A row with `quantity = 0` means "assigned, no stock." The ABSENCE of a row means the product is not available in that branch. This assignment is consumed by `products-api` (catalog filtering) and by the sale/quote availability gates (`pos-api`, `quotes-api`).
+#### Scenario: Modo general por defecto cuando no está definido
+- **WHEN** `INVENTORY_SCOPE_MODE` no está definida
+- **THEN** el sistema opera en `general` para movimientos, y el catálogo y los gates filtran por asignación activa por sucursal
 
-No schema migration is required to introduce this mode — it reinterprets the existing `branch_inventory` table.
+#### Scenario: Valor no reconocido cae a general
+- **WHEN** `INVENTORY_SCOPE_MODE` tiene un valor distinto de `branch`
+- **THEN** el sistema usa `general` sin fallar al arranque
 
-#### Scenario: Mode defaults to general when unset
-- **WHEN** the environment variable `INVENTORY_SCOPE_MODE` is not set
-- **THEN** the system operates in `general` mode — catalog and sales behavior identical to before this capability
+#### Scenario: Catálogo aislado también en modo general
+- **WHEN** el modo es `general` y un producto no tiene fila en la sucursal consultada
+- **THEN** el producto no se lista ni se puede vender en esa sucursal
 
-#### Scenario: Mode defaults to general on unrecognized value
-- **WHEN** `INVENTORY_SCOPE_MODE` is set to a value other than `branch` (e.g. a typo)
-- **THEN** the system falls back to `general` mode rather than failing at startup
-
-#### Scenario: Switching the mode requires no data migration
-- **WHEN** an operator changes `INVENTORY_SCOPE_MODE` from `general` to `branch` (or back) and restarts the application
-- **THEN** the change takes effect immediately with no migration step, and no `branch_inventory` row is created, deleted, or altered as a side effect of the mode switch itself
+#### Scenario: Cambiar de modo no altera datos
+- **WHEN** se cambia `INVENTORY_SCOPE_MODE` y se reinicia
+- **THEN** no se crea, elimina ni altera ninguna fila `branch_inventory` por el cambio en sí
 
 ### Requirement: Sale movements do not auto-create missing branch inventory rows in branch scope mode
 Historically, any inventory-affecting operation that found no existing `branch_inventory` row for `(branch_id, product_id)` would silently create one (quantity seeded from the movement's delta). This auto-creation remains the behavior for all inventory-affecting operations EXCEPT: when the inventory scope mode is `branch`, the OUT movements produced by a POS sale (`sale`, `sale_edit_apply` movement types in `pos-api`) SHALL NOT auto-create a missing row — the sale MUST be rejected before reaching this point by the availability gate defined in `pos-api` (Requirement: Product availability gate on sale creation and edit). If that gate is somehow bypassed, the underlying write fails rather than silently materializing an unassigned product into the branch.
@@ -290,3 +290,36 @@ Purchases, waybills (transfers), and admin adjustments/assignments are unaffecte
 - **WHEN** the inventory scope mode is `branch` and a purchase or a waybill transfer targets a `(branch_id, product_id)` pair with no existing row
 - **THEN** the row is created as before — these remain legitimate assignment paths
 
+### Requirement: Estado activo por sucursal en el inventario
+El sistema SHALL almacenar en cada fila de `branch_inventory` un estado `isActive` (boolean, default `true`) independiente de `products.is_active`. `PATCH /api/v1/admin/branches/:id/inventory/:productId` (permiso `inventory:write`) SHALL aceptar `isActive` y modificar únicamente esa fila `(branchId, productId)`; no SHALL alterar `quantity`, `reservedQuantity`, `reorderPoint` ni filas de otras sucursales. El estado efectivo de un producto en una sucursal SHALL ser `products.is_active AND branch_inventory.is_active`. Reactivar `products.is_active` NO SHALL modificar `branch_inventory.is_active`. El DTO de inventario SHALL incluir `isActive`.
+
+#### Scenario: Inactivar en una sucursal no afecta a otra
+- **WHEN** un producto está asignado a Huajuapan y Sarios y se envía `PATCH` con `{"isActive": false}` para Huajuapan
+- **THEN** responde 200 con `isActive:false` y la fila de Sarios conserva `isActive:true`
+
+#### Scenario: Reactivar conserva existencias
+- **WHEN** se reactiva (`isActive:true`) una fila previamente inactiva
+- **THEN** `quantity`, `reorderPoint` y el historial de movimientos permanecen sin cambio
+
+#### Scenario: Inactivar global no se revierte por sucursal
+- **WHEN** `products.is_active` pasa a `false` y luego a `true`
+- **THEN** las filas con `branch_inventory.is_active=false` siguen inactivas
+
+#### Scenario: Orden de validación del PATCH
+- **WHEN** el `:id` no es UUID o el body es inválido
+- **THEN** responde 400 antes de evaluar branch scoping; un operador sin `branches:access_all` sobre otra sucursal recibe 403
+
+#### Scenario: Operador sin permiso de escritura
+- **WHEN** un usuario sin `inventory:write` envía el PATCH
+- **THEN** responde 403 y no hay cambios
+
+### Requirement: Listado de inventario aislado por sucursal con filtro de estado
+`GET /api/v1/admin/branches/:id/inventory` SHALL devolver únicamente las filas de la sucursal `:id` (productos asignados a ella), incluyendo `isActive` por fila, y SHALL aceptar `status=active|inactive|all` (default `all`). Con `status=active` SHALL devolver filas con `branch_inventory.is_active=true` y `products.is_active=true`; `total` SHALL contar exactamente el conjunto filtrado.
+
+#### Scenario: Solo productos de la sucursal
+- **WHEN** se lista el inventario de Huajuapan y existe un producto asignado únicamente a Sarios
+- **THEN** ese producto no aparece en `items` ni cuenta en `total`
+
+#### Scenario: Filtro por estado
+- **WHEN** se envía `?status=inactive`
+- **THEN** solo aparecen filas inactivas en esa sucursal

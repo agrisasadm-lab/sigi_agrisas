@@ -1,6 +1,7 @@
 import { authFetch, NetworkError, UnauthenticatedError, ForbiddenError } from "../authFetch";
 import { claimRefreshLeadership } from "../session/claimRefreshLeadership";
 import { subscribeConnectivity, isOnline } from "./connectivity";
+import { describeRejection } from "./rejectionMessages";
 import {
   listOutboxSales,
   listOutboxQuotes,
@@ -75,7 +76,7 @@ async function syncOne(
     const errBody = await res.json().catch(() => ({ error: "Rejected" }));
     await markBusinessFailure(storeName, record.clientRequestId, {
       code: `http_${res.status}`,
-      message: errBody.error ?? "Rejected",
+      message: describeRejection(errBody.error ?? "Rejected"),
       httpStatus: res.status,
     });
   } catch (err) {

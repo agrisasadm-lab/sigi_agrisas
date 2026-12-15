@@ -138,6 +138,14 @@ export class PrismaBranchInventoryRepository implements BranchInventoryRepositor
     return row ? toView(row) : null;
   }
 
+  async findActiveProductIdsByBranch(branchId: string): Promise<string[]> {
+    const rows = await this.prisma.branchInventory.findMany({
+      where: { branchId, isActive: true, product: { isActive: true } },
+      select: { productId: true },
+    });
+    return rows.map((r) => r.productId);
+  }
+
   async create(data: CreateBranchInventoryData): Promise<BranchInventoryView> {
     try {
       return await this.prisma.$transaction(async (tx) => {

@@ -35,7 +35,13 @@
 ## 5. Verificación
 
 - [x] 5.1 `source ~/.nvm/nvm.sh && nvm use && npm test && npx tsc --noEmit && npm run build`
-- [ ] 5.2 Playwright en dev/test: inactivar en una sucursal → otra intacta; catálogo/POS/inventario por sucursal (declarar test/dev)
+- [x] 5.2 Playwright en dev/test: inactivar en una sucursal → otra intacta; catálogo/POS/inventario por sucursal (declarar test/dev)
 - [x] 5.3 Medir con SELECT de lectura (PROD) pares sin fila a backfillear; reportar antes de PR — medido 2026-12-14 (solo lectura): 2688 de 4674 pares activos sin fila; cada sucursal tiene 251–513 de 779 productos asignados → ausencia intencional (modo `branch`). **Decisión: NO ejecutar el backfill en PROD.**
-- [ ] 5.4 `qa-verify` y `opsx:verify`
-- [ ] 5.5 PR contra `develop`; no archivar ni mergear sin indicación explícita
+- [x] 5.4 `qa-verify` y `opsx:verify`
+- [x] 5.5 PR contra `develop`; no archivar ni mergear sin indicación explícita
+
+## 6. Hallazgos de `opsx:verify` (corregidos)
+
+- [x] 6.1 `ListBranchCatalogPricingUseCase`: filtrar precios y dosificaciones en servidor a productos asignados y activos en la sucursal (`findActiveProductIdsByBranch` en el port, `InMemory` y `Prisma`); tests de exclusión (no asignado, inactivo en sucursal, inactivo global, reactivación)
+- [x] 6.2 `syncEngine` + `rejectionMessages.ts`: mensaje accionable en español para `ProductNotAvailableInBranch` en la cola; resto de 4xx intacto; test de venta encolada
+- [x] 6.3 `EditCompletedSaleUseCase`: el gate solo aplica a productos nuevos en la venta; tests de ambos casos

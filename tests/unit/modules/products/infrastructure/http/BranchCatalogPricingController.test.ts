@@ -3,6 +3,7 @@ import { BranchCatalogPricingController } from "@/modules/products/infrastructur
 import { ListBranchCatalogPricingUseCase } from "@/modules/products/application/use-cases/ListBranchCatalogPricingUseCase";
 import { InMemoryProductPriceRepository } from "@/modules/products/infrastructure/repositories/InMemoryProductPriceRepository";
 import { InMemoryProductDosificationRepository } from "@/modules/products/infrastructure/repositories/InMemoryProductDosificationRepository";
+import { InMemoryBranchInventoryRepository } from "@/modules/inventory/infrastructure/repositories/InMemoryBranchInventoryRepository";
 import type { PricingSettingsRepository } from "@/modules/settings/application/ports/PricingSettingsRepository";
 import type { AuthorizationService } from "@/modules/rbac/application/ports/AuthorizationService";
 
@@ -15,7 +16,8 @@ function build(bypass = false) {
     new InMemoryProductPriceRepository(),
     new InMemoryProductDosificationRepository(),
     { get: async () => ({ dosificationSurchargePct: 5 }) } as unknown as PricingSettingsRepository,
-    { findById: async (id: string) => (id === OWN || id === OTHER ? { isActive: true } : null) }
+    { findById: async (id: string) => (id === OWN || id === OTHER ? { isActive: true } : null) },
+    new InMemoryBranchInventoryRepository()
   );
   return new BranchCatalogPricingController(useCase, { userCan: async () => bypass } as unknown as AuthorizationService);
 }

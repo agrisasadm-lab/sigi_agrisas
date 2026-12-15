@@ -222,7 +222,7 @@ describe("EditCompletedSaleUseCase", () => {
     });
   });
 
-  describe("gate de disponibilidad por sucursal (branchScopedInventory)", () => {
+  describe("gate de disponibilidad por sucursal", () => {
     it("rechaza producto no asignado a la sucursal", async () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
       await expect(
@@ -234,6 +234,29 @@ describe("EditCompletedSaleUseCase", () => {
       const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(true) });
       const result = await new EditCompletedSaleUseCase(makeRepo("completed"), lookups).execute("sale-1", baseReq);
       expect(result.dto.status).toBe("edited");
+    });
+
+    function repoWithExistingProducts(productIds: string[]): SaleRepository {
+      const repo = makeRepo("completed");
+      const summary = makeSummary("completed");
+      (summary.sale as unknown as { items: unknown[] }).items = productIds.map((productId) => ({ productId }));
+      (repo.findByIdWithItems as jest.Mock).mockResolvedValue(summary);
+      return repo;
+    }
+
+    it("no bloquea la edición por un producto que la venta ya tenía, aunque esté inactivo en la sucursal", async () => {
+      const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
+      const result = await new EditCompletedSaleUseCase(repoWithExistingProducts(["p1"]), lookups).execute("sale-1", baseReq);
+      expect(result.dto.status).toBe("edited");
+      expect(lookups.isProductAvailableInBranch).not.toHaveBeenCalled();
+    });
+
+    it("rechaza un producto nuevo no disponible aunque la venta tenga otras líneas", async () => {
+      const lookups = makeLookups({ isProductAvailableInBranch: jest.fn().mockResolvedValue(false) });
+      await expect(
+        new EditCompletedSaleUseCase(repoWithExistingProducts(["p2"]), lookups).execute("sale-1", baseReq)
+      ).rejects.toThrow("Product is not available in this branch");
+      expect(lookups.isProductAvailableInBranch).toHaveBeenCalledWith("p1", "b1");
     });
 
     it("aplica el gate siempre (ya no depende de INVENTORY_SCOPE_MODE)", async () => {

@@ -134,6 +134,21 @@ describe("syncEngine — falla de negocio (4xx) no se reintenta automáticamente
   });
 });
 
+describe("syncEngine — venta encolada de un producto desactivado en la sucursal", () => {
+  it("un 400 ProductNotAvailableInBranch queda failed con un mensaje claro en español y sin reintento automático", async () => {
+    await enqueueSale({ ownerBranchId: "b1", payload: { branchId: "b1" }, localTotal: 100 });
+    mockAuthFetch.mockResolvedValue(jsonResponse(400, { error: "Product is not available in this branch" }));
+
+    await runSyncPass("b1");
+
+    const [item] = await listOutboxSales("b1");
+    expect(item.status).toBe("failed");
+    expect(item.lastError?.httpStatus).toBe(400);
+    expect(item.lastError?.message).toMatch(/ya no está disponible en la sucursal/i);
+    expect(item.nextRetryAt).toBeNull();
+  });
+});
+
 describe("syncEngine — isRetriable", () => {
   it("no reintenta un ítem con status failed (falla de negocio) sin acción manual", async () => {
     const record = await enqueueSale({ ownerBranchId: "b1", payload: {}, localTotal: 100 });

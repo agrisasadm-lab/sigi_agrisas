@@ -64,5 +64,5 @@ export const productDosificationsController = new ProductDosificationsController
 );
 
 export const branchCatalogPricingController = new BranchCatalogPricingController(
-  new ListBranchCatalogPricingUseCase(priceRepo, dosificationRepo, pricingSettingsRepo, branchRepo)
+  new ListBranchCatalogPricingUseCase(priceRepo, dosificationRepo, pricingSettingsRepo, branchRepo, branchInventoryRepo)
 );

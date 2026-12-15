@@ -85,6 +85,12 @@ export class InMemoryBranchInventoryRepository implements BranchInventoryReposit
     return found ? this.wrap(found) : null;
   }
 
+  async findActiveProductIdsByBranch(branchId: string): Promise<string[]> {
+    return this.store
+      .filter((i) => i.branchId === branchId && i.isActive && !this.productInactive.has(i.productId))
+      .map((i) => i.productId);
+  }
+
   async create(data: CreateBranchInventoryData): Promise<BranchInventoryView> {
     if (this.store.some((i) => i.branchId === data.branchId && i.productId === data.productId)) {
       throw new BranchInventoryAlreadyExistsError();
