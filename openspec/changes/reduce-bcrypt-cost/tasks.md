@@ -16,4 +16,4 @@
 - [x] 3.2 Confirmar en `tests/integration/modules/auth/auth-flow.test.ts` y `tests/integration/modules/auth/register-with-default-role.test.ts` (usan `BcryptPasswordHasher` real) que el flujo completo register→login sigue en verde con el nuevo cost 8
 - [x] 3.3 `docs/INFORME_CPU.md` §9.1 (fila P0.5, línea ~256): actualizar a `🟢 Hecho` con nota breve (cost 8 + rehash transparente en login, sin migración masiva) y referencia al change `reduce-bcrypt-cost`
 - [x] 3.4 `opsx:verify`
-- [ ] 3.5 Push y `gh pr create --base develop` (sin merge) — **no archivar** el change (instrucción explícita del usuario: propose → apply → verify únicamente)
+- [x] 3.5 Push y `gh pr create --base develop` (sin merge) — **no archivar** el change (instrucción explícita del usuario: propose → apply → verify únicamente)
