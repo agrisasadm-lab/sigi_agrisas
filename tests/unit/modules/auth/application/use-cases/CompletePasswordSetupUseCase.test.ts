@@ -11,6 +11,7 @@ import { PasswordSetupTokenExpiredError } from "@/modules/auth/domain/errors/Pas
 const fakeHasher: PasswordHasher = {
   hash: async (p) => `hashed:${p}`,
   compare: async (p, h) => h === `hashed:${p}`,
+  needsRehash: () => false,
 };
 
 const fakeTokenService: TokenService = {

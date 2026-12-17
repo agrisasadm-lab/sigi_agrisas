@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { RegisterUseCase } from "@/modules/auth/application/use-cases/RegisterUseCase";
 import { LoginUseCase } from "@/modules/auth/application/use-cases/LoginUseCase";
 import { RefreshTokenUseCase } from "@/modules/auth/application/use-cases/RefreshTokenUseCase";
@@ -8,6 +9,7 @@ import { JwtTokenService } from "@/modules/auth/infrastructure/services/JwtToken
 import { InvalidCredentialsError } from "@/modules/auth/domain/errors/InvalidCredentialsError";
 import { EmailAlreadyInUseError } from "@/modules/auth/domain/errors/EmailAlreadyInUseError";
 import { RoleAssigner } from "@/modules/rbac/application/ports/RoleAssigner";
+import { User } from "@/modules/auth/domain/entities/User";
 
 const noopRoleAssigner: RoleAssigner = { assignDefaultRole: async () => {} };
 
@@ -86,4 +88,38 @@ describe("Auth flow integration (InMemoryUserRepository + real services)", () =>
   it("rejects refresh with invalid token", () => {
     expect(() => refreshTokenUseCase.execute("invalid.token.here")).toThrow();
   });
+
+  it("rehashes a legacy cost-10 hash on login and a second immediate login still succeeds", async () => {
+    const now = new Date();
+    const legacyHash = bcrypt.hashSync("correctpass", 10);
+    await repo.save(
+      User.create("user-legacy", {
+        email: "legacy@example.com",
+        passwordHash: legacyHash,
+        roles: [],
+        branchId: null,
+        createdAt: now,
+        updatedAt: now,
+      })
+    );
+
+    const firstLogin = await loginUseCase.execute({
+      email: "legacy@example.com",
+      password: "correctpass",
+    });
+    expect(firstLogin.accessToken).toBeDefined();
+
+    const migratedUser = await repo.findById("user-legacy");
+    expect(migratedUser?.passwordHash).not.toBe(legacyHash);
+    expect(bcrypt.getRounds(migratedUser!.passwordHash!)).toBe(8);
+
+    const secondLogin = await loginUseCase.execute({
+      email: "legacy@example.com",
+      password: "correctpass",
+    });
+    expect(secondLogin.accessToken).toBeDefined();
+
+    const afterSecondLogin = await repo.findById("user-legacy");
+    expect(afterSecondLogin?.passwordHash).toBe(migratedUser?.passwordHash);
+  }, 15_000);
 });

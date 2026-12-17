@@ -7,6 +7,7 @@ import { EmailAlreadyInUseError } from "@/modules/auth/domain/errors/EmailAlread
 const fakeHasher: PasswordHasher = {
   hash: async (p) => `hashed:${p}`,
   compare: async (p, h) => h === `hashed:${p}`,
+  needsRehash: () => false,
 };
 
 const fakeRoleAssigner: RoleAssigner = {
