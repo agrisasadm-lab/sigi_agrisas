@@ -30,7 +30,7 @@ El sistema SHALL almacenar en cada fila de `branch_inventory` un estado `isActiv
 ## ADDED Requirements
 
 ### Requirement: Backfill de asignaciones de sucursal como paso obligatorio de despliegue
-Dado que los gates de catálogo, venta y cotización filtran siempre por asignación activa en `branch_inventory`, el despliegue de la migración `20261214000001_add_branch_inventory_is_active` SHALL incluir, como paso documentado y obligatorio, revisar (dry-run/`--check`) y aplicar el backfill de asignaciones cuando el entorno operaba en modo `general`. El script `backfill:branch-inventory` SHALL exigir `--branch <id>` o `--all-branches`, SHALL imprimir el host destino (sin credenciales) y el alcance antes de operar, y SHALL negarse a correr si `DATABASE_URL` o `DIRECT_URL` apuntan al proyecto PROD (`cggfhiyxufjdzxzcxugo`) salvo `--allow-prod`. El script SHALL ofrecer un modo de solo lectura (`--check`) que termina con código distinto de 0 cuando existen pares (sucursal activa × producto activo) sin fila. La migración NO SHALL insertar filas.
+Dado que los gates de catálogo, venta y cotización filtran siempre por asignación activa en `branch_inventory`, el despliegue de la migración `20261214000001_add_branch_inventory_is_active` SHALL incluir, como paso documentado y obligatorio, revisar (dry-run/`--check`) y aplicar el backfill de asignaciones cuando el entorno operaba en modo `general`. El script `backfill:branch-inventory` SHALL exigir `--branch <id>` o `--all-branches`, SHALL imprimir el host y el ref del proyecto destino (sin credenciales) y el alcance antes de operar, y SHALL negarse a correr si `DATABASE_URL` o `DIRECT_URL` apuntan al proyecto PROD (`cggfhiyxufjdzxzcxugo`) salvo `--allow-prod`. SHALL negarse también cuando el destino no es PROD y alguna URL no es del proyecto dev/test (`qzzjpyepggwautckqeex`), salvo `--allow-unknown`; `--allow-unknown` NO SHALL habilitar PROD. El script SHALL ofrecer un modo de solo lectura (`--check`) que termina con código distinto de 0 cuando existen pares (sucursal activa × producto activo) sin fila. La migración NO SHALL insertar filas.
 
 #### Scenario: Sin alcance explícito no corre
 - **WHEN** se ejecuta el script sin `--branch` ni `--all-branches`
@@ -42,10 +42,14 @@ Dado que los gates de catálogo, venta y cotización filtran siempre por asignac
 
 #### Scenario: Host visible antes de operar
 - **WHEN** el script arranca con alcance válido
-- **THEN** imprime el host de la base destino y el alcance, sin usuario ni contraseña
+- **THEN** imprime el host, el ref del proyecto y el alcance, sin contraseña ni otro dato del usuario de conexión
 
 #### Scenario: Guardia de PROD
 - **WHEN** `DATABASE_URL` o `DIRECT_URL` contienen el ref `cggfhiyxufjdzxzcxugo` y no se pasa `--allow-prod`
+- **THEN** el script termina con error sin ejecutar ninguna consulta
+
+#### Scenario: Guardia de destino desconocido
+- **WHEN** el destino no es PROD ni dev/test y no se pasa `--allow-unknown`
 - **THEN** el script termina con error sin ejecutar ninguna consulta
 
 #### Scenario: Chequeo post-deploy

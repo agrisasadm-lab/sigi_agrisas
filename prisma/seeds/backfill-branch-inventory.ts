@@ -17,8 +17,9 @@
  *   npm run backfill:branch-inventory -- --all-branches --apply    # inserta las filas faltantes
  *   npm run backfill:branch-inventory -- --all-branches --check    # sólo lectura; exit 1 si faltan filas
  *
- * Siempre imprime el host destino (sin credenciales). Si DATABASE_URL/DIRECT_URL apuntan al proyecto
- * PROD aborta antes de consultar, salvo `--allow-prod`.
+ * Siempre imprime host y ref del proyecto destino (sin credenciales). Aborta antes de consultar si
+ * DATABASE_URL/DIRECT_URL apuntan a PROD (salvo `--allow-prod`) o a un destino que no es dev/test
+ * (salvo `--allow-unknown`).
  * PROD: prohibido sin autorización explícita del usuario (ver CLAUDE.md, "Ambientes").
  */
 import path from "node:path";
@@ -50,11 +51,11 @@ async function main(): Promise<void> {
     DATABASE_URL: process.env.DATABASE_URL,
     DIRECT_URL: process.env.DIRECT_URL,
   });
-  console.log(`${LOG} destino: ${target.hosts.join(", ") || "desconocido"} (${target.environment})`);
+  console.log(`${LOG} destino: ${target.hosts.join(", ") || "desconocido"} (${target.environment}) | ref: ${target.refs.join(", ") || "desconocido"}`);
   console.log(
     `${LOG} alcance: ${options.scope.kind === "all" ? "todas las sucursales activas" : `sucursal ${options.scope.branchId}`} | modo: ${options.mode}`
   );
-  assertEnvironmentAllowed(target, options.allowProd);
+  assertEnvironmentAllowed(target, options);
 
   const prisma = new PrismaClient();
   try {

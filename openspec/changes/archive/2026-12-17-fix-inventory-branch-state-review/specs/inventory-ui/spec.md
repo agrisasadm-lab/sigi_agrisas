@@ -26,3 +26,7 @@
 #### Scenario: Usuario de solo lectura con producto inactivo en catálogo
 - **WHEN** un usuario sin `inventory:write` ve una fila con `productIsActive:false`
 - **THEN** ve el estado inactivo (no "Activo")
+
+#### Scenario: Sin resultados con filtros
+- **WHEN** la lista queda vacía con búsqueda, "Solo bajo punto de reorden" o filtro de estado activos
+- **THEN** muestra "Sin resultados" y no afirma que la sucursal carece de productos asignados

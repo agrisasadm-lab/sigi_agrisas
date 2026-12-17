@@ -27,6 +27,9 @@ Ver `proposal.md` (Why). Estado actual verificado:
 5. **`--check` como chequeo del deploy** en vez de un health-check en runtime: evita acoplar la app a una consulta costosa en arranque y reutiliza el conteo existente. Sale con 1 si hay faltantes (usable en pipeline).
 6. **Lógica pura testeable**: parseo de argumentos y guardia PROD en un módulo exportado (`prisma/seeds/lib/backfillArgs.ts` o similar) con tests unitarios; el `main` queda delgado.
 
+7. **Destino desconocido exige `--allow-unknown`** (sugerencia de `opsx:verify`): dev/test solo si todas las URLs presentes son del ref dev; cualquier otro proyecto o una base local requiere el flag. Se imprime el ref porque el host del pooler no identifica el proyecto.
+8. **Estado vacío con filtros**: "Sin resultados" separado de "sin productos asignados".
+
 ## Risks / Trade-offs
 
 - `--all-branches` sigue pudiendo pisar exclusiones intencionales en `INVENTORY_SCOPE_MODE=branch` → se mitiga con la documentación de deploy (revisar dry-run antes) y con que el alcance sea explícito; no se detecta el modo desde la BD.

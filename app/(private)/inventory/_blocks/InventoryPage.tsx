@@ -75,6 +75,8 @@ export function InventoryPage() {
 
   const { isSaving, mutationError, clearError, assignOne, updateOne, adjustOne, removeOne } = useInventoryMutations();
 
+  const hasActiveFilters = Boolean(debouncedSearch.trim()) || belowReorder || status !== "all";
+
   const canRead = can("inventory:read");
   const canWrite = can("inventory:write");
   const canViewKardex = can("inventory:kardex_read");
@@ -267,6 +269,10 @@ export function InventoryPage() {
         <div className="p-6 text-center">
           <p className="text-error text-body-md">{error}</p>
           <Button variant="text" onClick={refresh} className="mt-2">Reintentar</Button>
+        </div>
+      ) : total === 0 && hasActiveFilters ? (
+        <div className="p-6">
+          <EmptyState icon="search" title="Sin resultados" description="Ningún producto coincide con la búsqueda o los filtros." />
         </div>
       ) : total === 0 ? (
         <div className="p-6">

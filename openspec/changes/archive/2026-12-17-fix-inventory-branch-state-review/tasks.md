@@ -23,8 +23,14 @@
 
 - [x] 4.1 `nvm use`: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build` — todo verde salvo `RolesPage.test.tsx`, que falló una vez en la suite completa y pasa 8/8 aislado (con y sin estos cambios): flaky bajo carga, ajeno a este change
 - [x] 4.2 Verificación visual con Playwright en dev/test (Matriz, filtro Inactivos, `*ADHECID 1 L*`): producto inactivo en catálogo con rama activa muestra badge y switch deshabilitado
-- [ ] 4.3 `opsx:verify`
-- [ ] 4.4 Push y PR contra `develop` (sin merge)
+- [x] 4.3 `opsx:verify`
+- [x] 4.4 Push y PR contra `develop` (sin merge)
+
+## 5. Sugerencias de `opsx:verify`
+
+- [x] 5.1 Backfill: imprimir ref del proyecto y exigir `--allow-unknown` en destinos no reconocidos, con tests
+- [x] 5.2 `InventoryPage`: estado "Sin resultados" cuando hay filtros activos, con tests RTL
+- [x] 5.3 `tsc`, lint, build y suite completa
 
 ## Seguimiento fuera del change
 

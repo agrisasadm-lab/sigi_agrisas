@@ -253,3 +253,31 @@ describe("InventoryPage — banner de éxito post-asignación", () => {
     expect(screen.queryByText(/PROD1/)).not.toBeInTheDocument();
   });
 });
+
+describe("InventoryPage — estado vacío", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    setupCurrentUser(["inventory:read", "inventory:write"], "branch-1");
+    setupBranchesOptions([{ id: "branch-1", name: "Sucursal Centro" }]);
+    setupBranchInventory();
+    setupInventoryMutations();
+    setupInventoryScopeMode();
+  });
+
+  it("sin filtros → sucursal sin productos asignados", () => {
+    render(<InventoryPage />);
+
+    expect(screen.getByText("Esta sucursal no tiene productos asignados")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["estado", () => fireEvent.change(screen.getByLabelText("Estado:"), { target: { value: "inactive" } })],
+    ["bajo reorden", () => fireEvent.click(screen.getByRole("switch", { name: "Solo bajo punto de reorden" }))],
+  ])("con filtro de %s → 'Sin resultados'", (_name, applyFilter) => {
+    render(<InventoryPage />);
+    applyFilter();
+
+    expect(screen.getByText("Sin resultados")).toBeInTheDocument();
+    expect(screen.queryByText("Esta sucursal no tiene productos asignados")).not.toBeInTheDocument();
+  });
+});

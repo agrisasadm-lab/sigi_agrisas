@@ -19,6 +19,7 @@ describe("parseBackfillArgs", () => {
       mode: "dry-run",
       scope: { kind: "all" },
       allowProd: false,
+      allowUnknown: false,
     });
   });
 
@@ -27,6 +28,7 @@ describe("parseBackfillArgs", () => {
       mode: "apply",
       scope: { kind: "branch", branchId: "b-1" },
       allowProd: false,
+      allowUnknown: false,
     });
     expect(parseBackfillArgs(["--branch=b-2", "--check"]).scope).toEqual({ kind: "branch", branchId: "b-2" });
   });
@@ -48,13 +50,15 @@ describe("parseBackfillArgs", () => {
     expect(() => parseBackfillArgs(["--all-branches", "--force"])).toThrow(/desconocido/);
   });
 
-  it("--allow-prod se refleja en las opciones", () => {
+  it("--allow-prod y --allow-unknown se reflejan en las opciones", () => {
     expect(parseBackfillArgs(["--all-branches", "--allow-prod"]).allowProd).toBe(true);
+    expect(parseBackfillArgs(["--all-branches", "--allow-unknown"]).allowUnknown).toBe(true);
   });
 });
 
 describe("describeDatabaseTarget / assertEnvironmentAllowed", () => {
   const prodUrl = `postgresql://postgres.${PROD_PROJECT_REF}:secreto@aws-0-us-east-1.pooler.supabase.com:6543/postgres`;
+  const noFlags = { allowProd: false, allowUnknown: false };
   const devDirect = `postgresql://postgres:otro-secreto@db.${DEV_PROJECT_REF}.supabase.co:5432/postgres`;
 
   it("imprime sólo el hostname: nunca usuario ni contraseña", () => {
@@ -79,22 +83,43 @@ describe("describeDatabaseTarget / assertEnvironmentAllowed", () => {
 
   it("PROD sin --allow-prod aborta; con el flag pasa", () => {
     const target = describeDatabaseTarget({ DATABASE_URL: prodUrl });
-    expect(() => assertEnvironmentAllowed(target, false)).toThrow(/PROD/);
-    expect(() => assertEnvironmentAllowed(target, true)).not.toThrow();
+    expect(() => assertEnvironmentAllowed(target, noFlags)).toThrow(/PROD/);
+    expect(() => assertEnvironmentAllowed(target, { ...noFlags, allowProd: true })).not.toThrow();
   });
 
   it("el mensaje de aborto no filtra credenciales", () => {
     const target = describeDatabaseTarget({ DATABASE_URL: prodUrl });
     try {
-      assertEnvironmentAllowed(target, false);
+      assertEnvironmentAllowed(target, noFlags);
       throw new Error("no debió pasar");
     } catch (err) {
       expect((err as Error).message).not.toContain("secreto");
     }
   });
 
-  it("dev/test y desconocido no requieren --allow-prod", () => {
-    expect(() => assertEnvironmentAllowed(describeDatabaseTarget({ DATABASE_URL: devDirect }), false)).not.toThrow();
-    expect(() => assertEnvironmentAllowed(describeDatabaseTarget({}), false)).not.toThrow();
+  it("dev/test no requiere flags", () => {
+    expect(() => assertEnvironmentAllowed(describeDatabaseTarget({ DATABASE_URL: devDirect }), noFlags)).not.toThrow();
+  });
+
+  it("desconocido requiere --allow-unknown; --allow-prod no basta", () => {
+    const local = "postgresql://u:p@localhost:5432/db";
+    for (const urls of [{}, { DATABASE_URL: local }, { DATABASE_URL: devDirect, DIRECT_URL: local }]) {
+      const target = describeDatabaseTarget(urls);
+      expect(() => assertEnvironmentAllowed(target, { ...noFlags, allowProd: true })).toThrow(/desconocido/);
+      expect(() => assertEnvironmentAllowed(target, { ...noFlags, allowUnknown: true })).not.toThrow();
+    }
+  });
+
+  it("--allow-unknown no habilita PROD", () => {
+    const target = describeDatabaseTarget({ DATABASE_URL: prodUrl });
+    expect(() => assertEnvironmentAllowed(target, { ...noFlags, allowUnknown: true })).toThrow(/PROD/);
+  });
+
+  it("extrae el ref del usuario del pooler y del host directo, sin credenciales", () => {
+    expect(describeDatabaseTarget({ DATABASE_URL: prodUrl, DIRECT_URL: devDirect }).refs).toEqual([
+      PROD_PROJECT_REF,
+      DEV_PROJECT_REF,
+    ]);
+    expect(describeDatabaseTarget({ DATABASE_URL: "postgresql://admin:p@localhost:5432/db" }).refs).toEqual([]);
   });
 });
