@@ -107,6 +107,7 @@ import { GetCollectionsReportUseCase } from "@/modules/reports/application/use-c
 import { AuthorizationService } from "@/modules/rbac/application/ports/AuthorizationService";
 import { GetTicketSettingsUseCase } from "@/modules/settings/application/use-cases/GetTicketSettingsUseCase";
 import { InMemoryTicketSettingsRepository } from "@/modules/settings/infrastructure/repositories/InMemoryTicketSettingsRepository";
+import { PDF_ROW_LIMIT, XLSX_ROW_LIMIT } from "@/shared/infrastructure/http/exportLimits";
 
 const BASE_URL = "http://localhost:3000/api/v1/admin/reports";
 const BRANCH_ID = "11111111-1111-1111-1111-111111111111";
@@ -1093,6 +1094,51 @@ describe("ReportsController - getSalesCutReport", () => {
   });
 });
 
+describe("ReportsController - tope de export por formato (corte de ventas)", () => {
+  const salesCutWithTickets = async (count: number, format: "pdf" | "xlsx" | "json" | undefined) => {
+    const sales: InMemCutSale[] = Array.from({ length: count }, (_, i) =>
+      cutSale({ id: `sc-${i}`, createdAt: new Date(`2026-06-01T10:00:${String(i % 60).padStart(2, "0")}.000Z`) })
+    );
+    const ctrl = makeSalesCutController(sales);
+    const formatQs = format ? `&format=${format}` : "";
+    return ctrl.getSalesCutReport(
+      req(`${BASE_URL}/sales-cut?from=2026-06-01&to=2026-06-01${formatQs}`, authHeaders())
+    );
+  };
+
+  it("200 PDF con salesList.length exactamente en el tope", async () => {
+    const res = await salesCutWithTickets(PDF_ROW_LIMIT, "pdf");
+    expect(res.status).toBe(200);
+  });
+
+  it("409 ReportTooLarge en PDF sobre el tope, con suggestion xlsx", async () => {
+    const res = await salesCutWithTickets(PDF_ROW_LIMIT + 1, "pdf");
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "ReportTooLarge", limit: PDF_ROW_LIMIT, format: "pdf", suggestion: "xlsx" });
+  });
+
+  it("409 ReportTooLarge en xlsx sobre 10000 ventas, sin suggestion", async () => {
+    const res = await salesCutWithTickets(XLSX_ROW_LIMIT + 1, "xlsx");
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "ReportTooLarge", limit: XLSX_ROW_LIMIT, format: "xlsx" });
+  });
+
+  it("?format=json no aplica el tope: devuelve salesList completo", async () => {
+    const res = await salesCutWithTickets(PDF_ROW_LIMIT + 1, "json");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.salesList).toHaveLength(PDF_ROW_LIMIT + 1);
+  });
+
+  it("el tope ignora los desgloses agregados (byProduct/byDay con pocas filas)", async () => {
+    // Todas las ventas comparten el mismo cajero/sucursal/método de pago/minuto,
+    // así que byPaymentMethod/byCashier/byBranch/byDay colapsan a muy pocas filas
+    // aunque salesList exceda el tope — el 409 debe seguir disparándose.
+    const res = await salesCutWithTickets(PDF_ROW_LIMIT + 1, "pdf");
+    expect(res.status).toBe(409);
+  });
+});
+
 // ─── Cash Cut ──────────────────────────────────────────────────────────────
 
 function cutPayment(over: Partial<InMemCutPayment> = {}): InMemCutPayment {
@@ -1243,6 +1289,58 @@ describe("ReportsController - getCashCutReport", () => {
     );
     const body = await res.json();
     expect(body.rows).toHaveLength(0);
+  });
+});
+
+describe("ReportsController - tope de export por formato (corte de caja)", () => {
+  const cashCutWithPayments = async (count: number, format: "pdf" | "xlsx" | "json" | undefined) => {
+    const payments: InMemCutPayment[] = Array.from({ length: count }, (_, i) =>
+      cutPayment({
+        paymentId: `cp-${i}`,
+        collectedAt: new Date(`2026-06-04T10:00:${String(i % 60).padStart(2, "0")}.000Z`),
+      })
+    );
+    const ctrl = makeCashCutController(payments);
+    const formatQs = format ? `&format=${format}` : "";
+    return ctrl.getCashCutReport(
+      req(`${BASE_URL}/cash-cut?from=2026-06-01&to=2026-06-30${formatQs}`, authHeaders())
+    );
+  };
+
+  it("200 PDF con rows.length exactamente en el tope", async () => {
+    const res = await cashCutWithPayments(PDF_ROW_LIMIT, "pdf");
+    expect(res.status).toBe(200);
+  });
+
+  it("409 ReportTooLarge en PDF sobre el tope, con suggestion xlsx", async () => {
+    const res = await cashCutWithPayments(PDF_ROW_LIMIT + 1, "pdf");
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "ReportTooLarge", limit: PDF_ROW_LIMIT, format: "pdf", suggestion: "xlsx" });
+  });
+
+  it("409 ReportTooLarge en xlsx sobre 10000 abonos, sin suggestion", async () => {
+    const res = await cashCutWithPayments(XLSX_ROW_LIMIT + 1, "xlsx");
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "ReportTooLarge", limit: XLSX_ROW_LIMIT, format: "xlsx" });
+  });
+
+  it("?format=json no aplica el tope: devuelve rows completo", async () => {
+    const res = await cashCutWithPayments(PDF_ROW_LIMIT + 1, "json");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.rows).toHaveLength(PDF_ROW_LIMIT + 1);
+  });
+
+  it("403 sin reports:cash_cut_read nunca llega al chequeo de tope", async () => {
+    const authz = makeAuthz({ userCan: jest.fn().mockResolvedValue(false) });
+    const payments: InMemCutPayment[] = Array.from({ length: PDF_ROW_LIMIT + 1 }, (_, i) =>
+      cutPayment({ paymentId: `cp-${i}` })
+    );
+    const ctrl = makeCashCutController(payments, authz);
+    const res = await ctrl.getCashCutReport(
+      req(`${BASE_URL}/cash-cut?from=2026-06-01&to=2026-06-30&format=pdf`, authHeaders())
+    );
+    expect(res.status).toBe(403);
   });
 });
 

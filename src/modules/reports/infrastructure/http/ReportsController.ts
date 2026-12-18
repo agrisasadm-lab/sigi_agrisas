@@ -529,6 +529,9 @@ export class ReportsController {
         to,
         generatedBy: { userId, email },
       });
+      if ((format === "pdf" || format === "xlsx") && dto.salesList.length > exportRowLimit(format)) {
+        return reportTooLargeResponse(format, dto.salesList.length);
+      }
 
       if (format === "pdf") {
         const settings = await this.getTicketSettingsUseCase.execute();
@@ -581,6 +584,9 @@ export class ReportsController {
         to,
         generatedBy: { userId, email },
       });
+      if ((format === "pdf" || format === "xlsx") && dto.rows.length > exportRowLimit(format)) {
+        return reportTooLargeResponse(format, dto.rows.length);
+      }
 
       if (format === "pdf") {
         const settings = await this.getTicketSettingsUseCase.execute();
