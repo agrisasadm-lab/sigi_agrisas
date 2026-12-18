@@ -29,4 +29,4 @@
 
 - [x] 6.1 Node 24: `npm test` (614/616 suites, 4685/4699 tests, 2 suites/14 tests skipped sin relación), `npx tsc --noEmit` limpio, `npm run lint` sin errores nuevos, `npm run build` OK
 - [x] 6.2 `opsx:verify`: sin hallazgos CRITICAL/WARNING. 1 requirement modificado (`Dynamic payment method breakdown`), 4 escenarios (2 preexistentes intactos + 2 nuevos), todos cubiertos por tests. Diseño D1-D4 respetado (SUM/COUNT en SQL sin tocar prorrateo de IVA, patrón `groupBy` idéntico a sales-cut, WHERE compartido, llamada en paralelo)
-- [ ] 6.3 Commit + push + actualizar PR existente (#127, mismo branch — continuación de `cap-report-detail-rows`, cierra P0.3 completo)
+- [x] 6.3 Commit + push + actualizar PR existente (#127, mismo branch — continuación de `cap-report-detail-rows`, cierra P0.3 completo)
