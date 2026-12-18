@@ -30,4 +30,4 @@
 
 - [x] 5.1 Node 24 (`source ~/.nvm/nvm.sh && nvm use`): `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build` en verde
 - [x] 5.2 `opsx:verify`: sin hallazgos CRITICAL/WARNING. 3 requirements (1 modificado, 2 nuevos), 11 escenarios de spec, todos cubiertos por los 10 tests nuevos + el código aplicado. Diseño (D1 post-fetch check, D2 tope sólo sobre detalle, D3 sin literal nuevo) respetado. Orden de guards verificado contra el código real
-- [ ] 5.3 Push y `gh pr create --base develop` (sin merge)
+- [x] 5.3 Push y `gh pr create --base develop` (sin merge) — https://github.com/impulzo/sigi_agrisas/pull/127
