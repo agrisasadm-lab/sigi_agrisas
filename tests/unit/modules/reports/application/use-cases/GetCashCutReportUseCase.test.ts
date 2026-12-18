@@ -72,4 +72,21 @@ describe("GetCashCutReportUseCase", () => {
     expect(dto.rows).toHaveLength(1);
     expect(dto.totals.totalCollected).toBe("100.0000");
   });
+
+  it("byPaymentMethod/totalCollected (agregados en SQL) equivalen a sumar las filas en JS", async () => {
+    const dto = await base([
+      payment({ paymentId: "a", paymentMethodId: "pm1", paymentMethodCode: "EFECTIVO", paymentMethodName: "Efectivo", amount: 100, saleTaxTotal: 13.79, saleSubtotal: 86.21, saleTotal: 100 }),
+      payment({ paymentId: "b", paymentMethodId: "pm1", paymentMethodCode: "EFECTIVO", paymentMethodName: "Efectivo", amount: 50, saleTaxTotal: 6.9, saleSubtotal: 43.1, saleTotal: 50 }),
+      payment({ paymentId: "c", paymentMethodId: "pm2", paymentMethodCode: "TARJETA", paymentMethodName: "Tarjeta", amount: 300, saleTaxTotal: 41.38, saleSubtotal: 258.62, saleTotal: 300 }),
+    ]).execute(req());
+
+    // totalCollected agregado en SQL (findPaymentMethodAggregates) debe coincidir
+    // con la suma manual de los montos de las filas (misma fuente, sin prorrateo).
+    expect(dto.totals.totalCollected).toBe("450.0000");
+    // byPaymentMethod ordenado desc por total, igual que CashCutAssembler.
+    expect(dto.byPaymentMethod).toEqual([
+      { paymentMethodId: "pm2", code: "TARJETA", label: "Tarjeta", count: 1, total: "300.0000" },
+      { paymentMethodId: "pm1", code: "EFECTIVO", label: "Efectivo", count: 2, total: "150.0000" },
+    ]);
+  });
 });

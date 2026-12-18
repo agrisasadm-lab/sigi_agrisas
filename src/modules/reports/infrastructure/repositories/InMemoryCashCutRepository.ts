@@ -1,5 +1,5 @@
 import { CashCutRepository } from "../../application/ports/CashCutRepository";
-import { CashCutFilters, CashCutRawRow } from "../../domain/value-objects/CashCutFilters";
+import { CashCutFilters, CashCutPaymentMethodAggregateRow, CashCutRawRow } from "../../domain/value-objects/CashCutFilters";
 
 export interface InMemCutPayment {
   paymentId: string;
@@ -32,9 +32,9 @@ function endOfDay(date: Date): Date {
 export class InMemoryCashCutRepository implements CashCutRepository {
   constructor(private readonly payments: InMemCutPayment[]) {}
 
-  async findRows(f: CashCutFilters): Promise<CashCutRawRow[]> {
+  private matches(f: CashCutFilters): InMemCutPayment[] {
     const to = endOfDay(f.to);
-    const matches = this.payments.filter(
+    return this.payments.filter(
       (p) =>
         p.status === "completed" &&
         p.collectedAt >= f.from &&
@@ -43,6 +43,10 @@ export class InMemoryCashCutRepository implements CashCutRepository {
         (!f.customerId || p.customerId === f.customerId) &&
         (!f.paymentMethodId || p.paymentMethodId === f.paymentMethodId)
     );
+  }
+
+  async findRows(f: CashCutFilters): Promise<CashCutRawRow[]> {
+    const matches = this.matches(f);
 
     return matches.map((p) => ({
       paymentId: p.paymentId,
@@ -63,5 +67,23 @@ export class InMemoryCashCutRepository implements CashCutRepository {
       saleSubtotal: p.saleSubtotal,
       saleTotal: p.saleTotal,
     }));
+  }
+
+  async findPaymentMethodAggregates(f: CashCutFilters): Promise<CashCutPaymentMethodAggregateRow[]> {
+    const matches = this.matches(f);
+    const byId = new Map<string, CashCutPaymentMethodAggregateRow>();
+    for (const p of matches) {
+      const existing = byId.get(p.paymentMethodId) ?? {
+        paymentMethodId: p.paymentMethodId,
+        code: p.paymentMethodCode,
+        label: p.paymentMethodName,
+        count: 0,
+        total: 0,
+      };
+      existing.count += 1;
+      existing.total += p.amount;
+      byId.set(p.paymentMethodId, existing);
+    }
+    return [...byId.values()];
   }
 }

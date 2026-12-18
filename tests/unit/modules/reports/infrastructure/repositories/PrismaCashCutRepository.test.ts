@@ -98,3 +98,61 @@ describe("PrismaCashCutRepository — select estricto", () => {
     await expect(new PrismaCashCutRepository(prisma).findRows(filters)).resolves.toEqual([]);
   });
 });
+
+function fakePrismaForAggregates(groupRows: unknown[], paymentMethods: unknown[]) {
+  const groupBy = jest.fn().mockResolvedValue(groupRows);
+  const findMany = jest.fn().mockResolvedValue(paymentMethods);
+  return {
+    prisma: {
+      customerPayment: { groupBy },
+      paymentMethod: { findMany },
+    } as unknown as PrismaClient,
+    groupBy,
+    findMany,
+  };
+}
+
+describe("PrismaCashCutRepository — findPaymentMethodAggregates (SUM/COUNT en SQL)", () => {
+  it("agrupa por forma de pago con el mismo where de findRows", async () => {
+    const { prisma, groupBy } = fakePrismaForAggregates([], []);
+
+    await new PrismaCashCutRepository(prisma).findPaymentMethodAggregates(filters);
+
+    const args = groupBy.mock.calls[0][0];
+    expect(args.by).toEqual(["paymentMethodId"]);
+    expect(args._sum).toEqual({ amount: true });
+    expect(args._count).toEqual({ _all: true });
+    expect(args.where.status).toBe("completed");
+    expect(args.where.saleId).toEqual({ not: null });
+    expect(args.where.branchId).toBe("b1");
+  });
+
+  it("resuelve code/label y suma amount/count por grupo", async () => {
+    const { prisma } = fakePrismaForAggregates(
+      [
+        { paymentMethodId: "pm1", _sum: { amount: "300.0000" }, _count: { _all: 3 } },
+        { paymentMethodId: "pm2", _sum: { amount: "50.5000" }, _count: { _all: 1 } },
+      ],
+      [
+        { id: "pm1", code: "EFECTIVO", name: "Efectivo" },
+        { id: "pm2", code: "TARJETA", name: "Tarjeta" },
+      ]
+    );
+
+    const result = await new PrismaCashCutRepository(prisma).findPaymentMethodAggregates(filters);
+
+    expect(result).toEqual([
+      { paymentMethodId: "pm1", code: "EFECTIVO", label: "Efectivo", count: 3, total: 300 },
+      { paymentMethodId: "pm2", code: "TARJETA", label: "Tarjeta", count: 1, total: 50.5 },
+    ]);
+  });
+
+  it("rango sin abonos devuelve lista vacía sin consultar payment_methods", async () => {
+    const { prisma, findMany } = fakePrismaForAggregates([], []);
+
+    const result = await new PrismaCashCutRepository(prisma).findPaymentMethodAggregates(filters);
+
+    expect(result).toEqual([]);
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});

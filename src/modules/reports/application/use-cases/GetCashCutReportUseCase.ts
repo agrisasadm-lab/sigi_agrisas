@@ -1,5 +1,7 @@
+import { Decimal } from "decimal.js";
 import { formatMoney as money } from "@/shared/domain/services/formatMoney";
 import { CashCutRepository } from "../ports/CashCutRepository";
+import { CashCutPaymentMethodAggregateRow } from "../../domain/value-objects/CashCutFilters";
 import { CashCutAssembler, AssembledCashCutRow, CashCutPaymentMethodBreakdownRow } from "../../domain/services/CashCutAssembler";
 import {
   CashCutReportResponseDto,
@@ -40,7 +42,7 @@ function rowDto(r: AssembledCashCutRow): CashCutRowDto {
   };
 }
 
-function breakdownDto(r: CashCutPaymentMethodBreakdownRow): CashCutPaymentMethodBreakdownDto {
+function breakdownDto(r: CashCutPaymentMethodBreakdownRow | CashCutPaymentMethodAggregateRow): CashCutPaymentMethodBreakdownDto {
   return {
     paymentMethodId: r.paymentMethodId,
     code: r.code,
@@ -54,15 +56,27 @@ export class GetCashCutReportUseCase {
   constructor(private readonly repo: CashCutRepository) {}
 
   async execute(req: GetCashCutReportRequest): Promise<CashCutReportResponseDto> {
-    const rawRows = await this.repo.findRows({
+    const filters = {
       branchId: req.branchId,
       customerId: req.customerId,
       paymentMethodId: req.paymentMethodId,
       from: req.from,
       to: req.to,
-    });
+    };
 
+    const [rawRows, aggregates] = await Promise.all([
+      this.repo.findRows(filters),
+      this.repo.findPaymentMethodAggregates(filters),
+    ]);
+
+    // `rows` y `totalIva` requieren el prorrateo por fila (CashCutAssembler,
+    // domain service puro, sin cambios). `byPaymentMethod`/`totalCollected`
+    // son SUM(amount)/COUNT(*) puros — sin división — así que se agregan en
+    // SQL (findPaymentMethodAggregates) en vez de reducirse en JS sobre
+    // `rows`. Ver design.md de agregate-cash-cut-sql-totals.
     const cut = CashCutAssembler.assemble(rawRows);
+    const totalCollected = aggregates.reduce((acc, a) => acc.plus(a.total), new Decimal(0)).toDecimalPlaces(4).toNumber();
+    const byPaymentMethod = [...aggregates].sort((a, b) => b.total - a.total);
 
     return {
       generatedAt: new Date().toISOString(),
@@ -75,10 +89,10 @@ export class GetCashCutReportUseCase {
         to: toDateStr(req.to),
       },
       totals: {
-        totalCollected: money(cut.totals.totalCollected),
+        totalCollected: money(totalCollected),
         totalIva: money(cut.totals.totalIva),
       },
-      byPaymentMethod: cut.byPaymentMethod.map(breakdownDto),
+      byPaymentMethod: byPaymentMethod.map(breakdownDto),
       rows: cut.rows.map(rowDto),
     };
   }

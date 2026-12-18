@@ -1,6 +1,6 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { CashCutRepository } from "../../application/ports/CashCutRepository";
-import { CashCutFilters, CashCutRawRow } from "../../domain/value-objects/CashCutFilters";
+import { CashCutFilters, CashCutPaymentMethodAggregateRow, CashCutRawRow } from "../../domain/value-objects/CashCutFilters";
 
 function endOfDay(date: Date): Date {
   const d = new Date(date);
@@ -11,8 +11,9 @@ function endOfDay(date: Date): Date {
 export class PrismaCashCutRepository implements CashCutRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async findRows(filters: CashCutFilters): Promise<CashCutRawRow[]> {
-    const where: Prisma.CustomerPaymentWhereInput = {
+  /** Mismo WHERE para `findRows` y `findPaymentMethodAggregates` — una sola fuente de verdad del filtro. */
+  private where(filters: CashCutFilters): Prisma.CustomerPaymentWhereInput {
+    return {
       status: "completed",
       // Account payments (saleId=null, "abono a saldo general") have no
       // invoice to prorate IVA against — this report's shape is inherently
@@ -26,9 +27,11 @@ export class PrismaCashCutRepository implements CashCutRepository {
       ...(filters.customerId ? { customerId: filters.customerId } : {}),
       ...(filters.paymentMethodId ? { paymentMethodId: filters.paymentMethodId } : {}),
     };
+  }
 
+  async findRows(filters: CashCutFilters): Promise<CashCutRawRow[]> {
     const payments = await this.prisma.customerPayment.findMany({
-      where,
+      where: this.where(filters),
       select: {
         id: true,
         saleId: true,
@@ -64,5 +67,33 @@ export class PrismaCashCutRepository implements CashCutRepository {
       saleSubtotal: Number(p.sale!.subtotal),
       saleTotal: Number(p.sale!.total),
     }));
+  }
+
+  async findPaymentMethodAggregates(filters: CashCutFilters): Promise<CashCutPaymentMethodAggregateRow[]> {
+    const group = await this.prisma.customerPayment.groupBy({
+      by: ["paymentMethodId"],
+      where: this.where(filters),
+      _sum: { amount: true },
+      _count: { _all: true },
+    });
+
+    if (group.length === 0) return [];
+
+    const paymentMethods = await this.prisma.paymentMethod.findMany({
+      where: { id: { in: group.map((g) => g.paymentMethodId) } },
+      select: { id: true, code: true, name: true },
+    });
+    const pmMap = new Map(paymentMethods.map((pm) => [pm.id, pm]));
+
+    return group.map((g) => {
+      const pm = pmMap.get(g.paymentMethodId);
+      return {
+        paymentMethodId: g.paymentMethodId,
+        code: pm?.code ?? g.paymentMethodId,
+        label: pm?.name ?? g.paymentMethodId,
+        count: g._count._all,
+        total: Number(g._sum.amount ?? 0),
+      };
+    });
   }
 }
