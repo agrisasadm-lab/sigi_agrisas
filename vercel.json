@@ -4,5 +4,16 @@
       "path": "/api/v1/admin/cron/inventory-expiry-notifications",
       "schedule": "0 8 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "app/api/v1/admin/cron/database-keepalive/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "database-keepalive": {
+      "schedule": "0 8 * * *",
+      "function": "app/api/v1/admin/cron/database-keepalive/route"
+    }
+  }
 }
