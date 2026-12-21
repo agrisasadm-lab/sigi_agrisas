@@ -5,7 +5,7 @@ jest.mock("@/shared/infrastructure/prisma/client", () => ({
   prisma: { $queryRaw: (...args: unknown[]) => queryRawMock(...args) },
 }));
 
-import { ping } from "../../../../../../../../app/api/v1/admin/cron/database-keepalive/ping";
+import { ping } from "../../../api/_lib/databaseKeepalivePing";
 
 const metadata: ScheduleMetadata = {
   scheduleId: "sched-1",
@@ -42,15 +42,15 @@ describe("database-keepalive ping", () => {
     const fs = require("fs");
     const path = require("path");
     const pingSource = fs.readFileSync(
-      path.resolve(__dirname, "../../../../../../../../app/api/v1/admin/cron/database-keepalive/ping.ts"),
+      path.resolve(__dirname, "../../../api/_lib/databaseKeepalivePing.ts"),
       "utf-8"
     );
-    const routeSource = fs.readFileSync(
-      path.resolve(__dirname, "../../../../../../../../app/api/v1/admin/cron/database-keepalive/route.ts"),
+    const handlerSource = fs.readFileSync(
+      path.resolve(__dirname, "../../../api/database-keepalive.ts"),
       "utf-8"
     );
 
     expect(pingSource).not.toMatch(/@\/modules\//);
-    expect(routeSource).not.toMatch(/@\/modules\//);
+    expect(handlerSource).not.toMatch(/@\/modules\//);
   });
 });

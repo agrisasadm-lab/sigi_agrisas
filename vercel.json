@@ -6,14 +6,14 @@
     }
   ],
   "functions": {
-    "app/api/v1/admin/cron/database-keepalive/route.ts": {
+    "api/database-keepalive.ts": {
       "experimentalTriggers": [{ "type": "schedule/v1beta" }]
     }
   },
   "schedules": {
     "database-keepalive": {
       "schedule": "0 8 * * *",
-      "function": "app/api/v1/admin/cron/database-keepalive/route"
+      "function": "api/database-keepalive"
     }
   }
 }

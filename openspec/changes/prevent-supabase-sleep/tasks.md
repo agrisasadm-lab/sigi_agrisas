@@ -4,22 +4,22 @@
 
 ## 2. Función de keep-alive
 
-- [x] 2.1 Crear `app/api/v1/admin/cron/database-keepalive/ping.ts` con la lógica (`prisma.$queryRaw\`SELECT 1\``, log con `executionId`/`scheduledAt`) y `app/api/v1/admin/cron/database-keepalive/route.ts` con `export const POST = handleSchedule(ping)`. Ajuste sobre el plan original: Next.js rechaza el build si `route.ts` exporta algo además de los campos válidos de Route (`"ping" is not a valid Route export field`) — se separó la lógica a `ping.ts` para que `route.ts` sólo reexporte `POST`.
+- [x] 2.1 Crear `api/_lib/databaseKeepalivePing.ts` con la lógica (`prisma.$queryRaw\`SELECT 1\``, log con `executionId`/`scheduledAt`) y `api/database-keepalive.ts` con `export const POST = handleSchedule(ping)`. **Reubicado tras el primer deploy fallido** (ver 3.1-3.2 y `design.md` D1): originalmente `app/api/v1/admin/cron/database-keepalive/{ping,route}.ts`; el builder de Next.js no propaga `functions.experimentalTriggers` para rutas de App Router, así que se movió todo a `api/` (raíz, fuera de `app/`, builder genérico de Node, que sí lo honra). La separación lógica/handler en dos archivos se conservó (motivo original: Next.js rechazaba `route.ts` si exportaba algo además de campos válidos de Route — ya no aplica fuera de `app/`, pero se mantuvo por testabilidad).
 - [x] 2.2 Sin try/catch: el error de la query propaga tal cual, `handleSchedule` lo deja como 500/fallo en el historial de ejecuciones, sin reintento (D5 de `design.md`).
 - [x] 2.3 La query es `SELECT 1` literal, sin referencia a ningún modelo de negocio (Scenario "La query no depende del modelo de negocio").
 
 ## 3. Configuración de Vercel Schedules
 
-- [x] 3.1 Declarado en `vercel.json`: `functions["app/api/v1/admin/cron/database-keepalive/route.ts"].experimentalTriggers = [{type:"schedule/v1beta"}]`.
-- [x] 3.2 Declarado `schedules.database-keepalive = {schedule:"0 8 * * *", function:"app/api/v1/admin/cron/database-keepalive/route"}`.
-- [ ] 3.3 `vercel build` local requiere `vercel login` (aprobación interactiva en browser, fuera de alcance de este cambio) — no se pudo correr. Confirmado el valor de 3.2 por analogía con los ejemplos oficiales de Vercel (`search_vercel_documentation`: `functions` usa la ruta fuente con extensión, `schedules.function` la misma ruta sin extensión) — queda para verificar en el primer deploy real (tarea 6.1).
+- [x] 3.1 Declarado en `vercel.json`: `functions["api/database-keepalive.ts"].experimentalTriggers = [{type:"schedule/v1beta"}]`. (Corregido; la versión original con `app/api/.../route.ts` falló el deploy — ver nota en 2.1.)
+- [x] 3.2 Declarado `schedules.database-keepalive = {schedule:"0 8 * * *", function:"api/database-keepalive"}`. (Corregido junto con 3.1.)
+- [x] 3.3 No se pudo correr `vercel build` localmente (requiere `vercel login` interactivo, fuera de alcance). En su lugar, el primer deploy real del PR confirmó el error exacto del enfoque original (log de build vía `mcp__vercel__list_deployment_events`: `"does not declare a schedule/v1beta experimental trigger in the build output"`), y la corrección (mover a `api/database-keepalive.ts`) sigue el patrón exacto de todos los quickstarts oficiales de Schedules. Pendiente confirmar en el próximo deploy del PR que el build ya no reporta ese error (tarea 6.1 cubre esto).
 
 ## 4. Tests
 
-- [x] 4.1 Test unitario: ping exitoso no lanza — `tests/unit/app/api/v1/admin/cron/database-keepalive/route.test.ts`, importa `ping` directamente (no pasa por `handleSchedule`/`Request`, evita necesitar mock del wrapper).
+- [x] 4.1 Test unitario: ping exitoso no lanza — `tests/unit/api/database-keepalive.test.ts`, importa `ping` directamente (no pasa por `handleSchedule`/`Request`, evita necesitar mock del wrapper). Movido desde `tests/unit/app/api/v1/admin/cron/database-keepalive/route.test.ts` al reubicar la función.
 - [x] 4.2 Test unitario: falla de la query (mock de Prisma rechazando) propaga el error, no lo traga ni reintenta.
-- [x] 4.3 Test unitario: ni `ping.ts` ni `route.ts` importan nada de `src/modules/*`.
-- Nota: se agregó `tests/unit/app/**/*.test.ts` al `testMatch` del proyecto "backend" en `jest.config.ts` — no existía ningún glob que cubriera tests directos de archivos bajo `app/api/`.
+- [x] 4.3 Test unitario: ni `databaseKeepalivePing.ts` ni `database-keepalive.ts` importan nada de `src/modules/*`.
+- Nota: se agregó `tests/unit/api/**/*.test.ts` al `testMatch` del proyecto "backend" en `jest.config.ts` (reemplaza el glob `tests/unit/app/**` agregado en la primera iteración, que quedó sin tests tras la reubicación).
 
 ## 5. Verificación
 
