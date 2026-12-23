@@ -577,7 +577,7 @@ Optimista durante `hqLoading`. `EditSalePage` repite el guard en `useEffect`.
 
 **Bloques**: `ExpensesPage`, `ExpensesToolbar`, `ExpensesTable`, `ExpenseEditModal`, `ExpensesReportPage`, `ExpensesReportToolbar`.
 **Hooks**: `useExpenses`, `useExpenseMutations`, `useExpensesReport`.
-**Servicios**: `listExpenses`, `getExpense`, `createExpense`, `updateExpense`, `softDeleteExpense`, `uploadExpensePhoto`, `deleteExpensePhoto`, `getExpensesReport`.
+**Servicios**: `listExpenses`, `createExpense`, `updateExpense`, `softDeleteExpense`, `uploadExpensePhoto`, `deleteExpensePhoto`, `getExpensesReport`.
 **Sin guard de matriz**: gastos no requieren acceso a HQ.
 
 ### NavigationRail
