@@ -32,6 +32,8 @@ export interface CustomerForBilling {
   cfdiUse: string | null;
   taxZipCode: string | null;
   email: string | null;
+  /** Sucursales con membresía (customer_branches). */
+  branchIds: string[];
 }
 
 export interface BranchForBilling {

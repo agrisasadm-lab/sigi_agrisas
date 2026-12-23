@@ -785,6 +785,17 @@ describe("PaymentsController — registerAccount (POST /customers/:id/payments)"
     expect(res.status).toBe(404);
   });
 
+  it("returns 400 CustomerNotAvailableInBranch when the customer belongs to another branch", async () => {
+    const repo = makeRepoWithAccountDebt();
+    repo.seedCustomer({ id: CUSTOMER_ID, currentBalance: 500, creditLimit: 5000, branchIds: ["otra-sucursal"] });
+    const res = await buildController({ bypass: true, repo }).registerAccount(
+      postReq(`/customers/${CUSTOMER_ID}/payments`, { ...validAccountPaymentBody, branchId: BRANCH_ID }),
+      CUSTOMER_ID
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "CustomerNotAvailableInBranch" });
+  });
+
   it("returns 403 when user lacks payments:create", async () => {
     const repo = makeRepoWithAccountDebt();
     const res = await buildController({ bypass: false, repo }).registerAccount(

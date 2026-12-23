@@ -37,6 +37,7 @@ import { FolioScopeMismatchError } from "@/shared/domain/errors/FolioScopeMismat
 import { InactiveResourceError } from "@/modules/pos/domain/errors/InactiveResourceError";
 import { SaleNotFoundError } from "@/modules/pos/domain/errors/SaleNotFoundError";
 import { CustomerNotFoundError } from "@/modules/customers/domain/errors/CustomerNotFoundError";
+import { CustomerNotAvailableInBranchError } from "../../domain/errors/CustomerNotAvailableInBranchError";
 
 const uuidSchema = z.string().uuid("Invalid ID format");
 
@@ -148,6 +149,9 @@ export class PaymentsController {
     } catch (err) {
       if (err instanceof CustomerNotFoundError) {
         return NextResponse.json({ error: "CustomerNotFound" }, { status: 404 });
+      }
+      if (err instanceof CustomerNotAvailableInBranchError) {
+        return NextResponse.json({ error: "CustomerNotAvailableInBranch" }, { status: 400 });
       }
       if (err instanceof PaymentExceedsAccountDebtError) {
         return NextResponse.json({ error: "PaymentExceedsAccountDebt", due: err.due }, { status: 409 });

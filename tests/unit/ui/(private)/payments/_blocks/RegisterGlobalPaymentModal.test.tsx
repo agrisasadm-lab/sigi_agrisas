@@ -13,8 +13,11 @@ jest.mock("../../../../../../app/_hooks/usePaymentMethodsOptions");
 jest.mock("../../../../../../app/(private)/payments/_logic/hooks/useCustomerAccountDebt");
 jest.mock("../../../../../../app/(private)/payments/_logic/services/registerAccountPayment");
 jest.mock("../../../../../../app/(private)/pos/_blocks/CustomerPicker", () => ({
-  CustomerPicker: ({ onChange }: { onChange: (id: string, customer: null) => void }) => (
-    <button type="button" onClick={() => onChange("cust-1", null)}>Elegir cliente de prueba</button>
+  CustomerPicker: ({ onChange, branchId }: { onChange: (id: string, customer: null) => void; branchId: string | null }) => (
+    <>
+      <span data-testid="picker-branch-id">{String(branchId)}</span>
+      <button type="button" onClick={() => onChange("cust-1", null)}>Elegir cliente de prueba</button>
+    </>
   ),
 }));
 jest.mock("../../../../../../app/(private)/payments/_blocks/RegisterPaymentModal", () => ({
@@ -74,6 +77,15 @@ describe("RegisterGlobalPaymentModal", () => {
     });
     render(<RegisterGlobalPaymentModal onSuccess={jest.fn()} onClose={jest.fn()} />);
     expect(screen.queryByText("Ventas pendientes")).not.toBeInTheDocument();
+  });
+
+  it("bypass sin sucursal elegida: el buscador de cliente recibe null explícito (sin filtro)", () => {
+    setupCommon(true);
+    mockUseCustomerAccountDebt.mockReturnValue({
+      currentBalance: 0, pendingSales: [], accountDebt: 0, isLoading: false, error: null, refresh: jest.fn(),
+    });
+    render(<RegisterGlobalPaymentModal onSuccess={jest.fn()} onClose={jest.fn()} />);
+    expect(screen.getByTestId("picker-branch-id")).toHaveTextContent("null");
   });
 
   it("al elegir cliente, muestra la tabla de ventas pendientes y el formulario de saldo general", () => {

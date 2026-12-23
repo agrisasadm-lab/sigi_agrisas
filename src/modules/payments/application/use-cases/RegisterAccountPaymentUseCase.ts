@@ -22,6 +22,9 @@ export class RegisterAccountPaymentUseCase {
   constructor(private readonly repo: PaymentRepository) {}
 
   async execute(req: RegisterAccountPaymentRequest): Promise<RegisterAccountPaymentResult> {
+    // Antes de la transacción: sin folio RB consumido ni saldos tocados si el cliente es de otra sucursal.
+    await this.repo.assertCustomerInBranch(req.customerId, req.branchId);
+
     const input: CreateAccountPaymentInput = {
       customerId: req.customerId,
       userId: req.userId,

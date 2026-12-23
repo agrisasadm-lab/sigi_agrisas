@@ -31,6 +31,7 @@ import { FolioScope } from "@/shared/domain/types/FolioScope";
 import { InactiveResourceError } from "@/modules/pos/domain/errors/InactiveResourceError";
 import { SaleNotFoundError } from "@/modules/pos/domain/errors/SaleNotFoundError";
 import { CustomerNotFoundError } from "@/modules/customers/domain/errors/CustomerNotFoundError";
+import { CustomerNotAvailableInBranchError } from "../../domain/errors/CustomerNotAvailableInBranchError";
 
 const AMOUNT_TOLERANCE = 0.0001;
 
@@ -59,6 +60,8 @@ interface CustomerMock {
   id: string;
   currentBalance: number;
   creditLimit: number | null;
+  /** Sucursales con membresía. Sin definir = visible en todas (compatibilidad con tests previos). */
+  branchIds?: string[];
 }
 
 interface FolioMock {
@@ -302,6 +305,14 @@ export class InMemoryPaymentRepository implements PaymentRepository {
       .reduce((acc, due) => acc + due, 0);
 
     return Math.max(0, customer.currentBalance - pendingDue);
+  }
+
+  async assertCustomerInBranch(customerId: string, branchId: string): Promise<void> {
+    const customer = this.customers.get(customerId);
+    if (!customer) throw new CustomerNotFoundError(customerId);
+    if (customer.branchIds && !customer.branchIds.includes(branchId)) {
+      throw new CustomerNotAvailableInBranchError();
+    }
   }
 
   async getAccountDebt(customerId: string, branchId: string | null): Promise<AccountDebtSummary> {

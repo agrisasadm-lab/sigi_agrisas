@@ -102,6 +102,13 @@ describe("stampInvoice — error mapping", () => {
     });
   });
 
+  it("400 CustomerNotAvailableInBranch → mensaje legible (no el literal del código)", async () => {
+    const fetch = errFetch(400, { error: "CustomerNotAvailableInBranch" });
+    await expect(stampInvoice({ saleId: "s1" }, fetch)).rejects.toThrow(
+      "El cliente receptor no pertenece a la sucursal de la venta"
+    );
+  });
+
   it("422 → FacturamaStampError with detail", async () => {
     const fetch = errFetch(422, { error: "FacturamaStampError", detail: "RFC inválido" });
     await expect(stampInvoice({ saleId: "s1" }, fetch)).rejects.toBeInstanceOf(FacturamaStampError);

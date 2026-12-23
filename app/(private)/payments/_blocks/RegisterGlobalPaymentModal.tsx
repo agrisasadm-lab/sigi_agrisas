@@ -54,6 +54,7 @@ export function RegisterGlobalPaymentModal({ onSuccess, onClose }: RegisterGloba
             value={form.customerId}
             onChange={(id) => form.setCustomerId(id)}
             onOpenQuickAdd={() => {}}
+            branchId={form.branchId || null}
           />
 
           {hasCustomer && form.isLoading && (

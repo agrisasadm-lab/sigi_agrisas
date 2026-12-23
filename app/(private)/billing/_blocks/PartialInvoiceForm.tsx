@@ -189,6 +189,7 @@ export function PartialInvoiceForm({ branchId }: PartialInvoiceFormProps) {
           value={customerId}
           onChange={handleCustomerSelect}
           onOpenQuickAdd={() => setShowQuickAdd(true)}
+          branchId={effectiveBranchId}
         />
         {fiscalMissingFields.length > 0 && customer && (
           <div className="mt-2 rounded bg-warning-container/30 border border-warning/30 px-3 py-2 text-label-sm text-on-surface-variant">

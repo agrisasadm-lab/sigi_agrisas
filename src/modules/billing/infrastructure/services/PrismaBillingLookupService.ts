@@ -47,7 +47,10 @@ export class PrismaBillingLookupService implements BillingLookupService {
   }
 
   async findCustomer(customerId: string): Promise<CustomerForBilling | null> {
-    const c = await this.prisma.customer.findUnique({ where: { id: customerId } });
+    const c = await this.prisma.customer.findUnique({
+      where: { id: customerId },
+      include: { branches: { select: { branchId: true } } },
+    });
     if (!c) return null;
     return {
       id: c.id,
@@ -58,6 +61,7 @@ export class PrismaBillingLookupService implements BillingLookupService {
       cfdiUse: c.cfdiUse,
       taxZipCode: c.taxZipCode,
       email: c.email,
+      branchIds: c.branches.map((b) => b.branchId),
     };
   }
 

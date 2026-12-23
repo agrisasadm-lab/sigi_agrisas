@@ -36,6 +36,9 @@ export async function registerAccountPayment(
   if (res.status === 400) {
     const data = await res.json() as { error?: string; message?: string; expected?: string; actual?: string };
     if (data.error === "FolioScopeMismatch") throw new FolioScopeMismatchError(data.expected ?? "", data.actual ?? "");
+    if (data.error === "CustomerNotAvailableInBranch") {
+      throw new Error("El cliente no pertenece a la sucursal del abono");
+    }
     throw new Error(data.message ?? data.error ?? "Error al registrar el abono");
   }
 

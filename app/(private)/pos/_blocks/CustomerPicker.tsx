@@ -13,14 +13,19 @@ interface CustomerPickerProps {
   value: string;
   onChange: (customerId: string, customer: CustomerDto | null) => void;
   onOpenQuickAdd: () => void;
-  branchId?: string;
+  /**
+   * Sucursal de la operación: acota la búsqueda a clientes con membresía en ella.
+   * Obligatorio a propósito (omitirla no compila). `null` = sin filtro, sólo para un usuario con
+   * `branches:access_all` que aún no eligió sucursal; el backend fuerza la propia a los demás.
+   */
+  branchId: string | null;
 }
 
 export function CustomerPicker({ value, onChange, onOpenQuickAdd, branchId }: CustomerPickerProps) {
   const { can } = useCurrentUser();
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
-  const { items, isLoading } = useCustomerSearch({ search: debouncedSearch, branchId });
+  const { items, isLoading } = useCustomerSearch({ search: debouncedSearch, branchId: branchId ?? undefined });
 
   const canWrite = can("customers:write");
 

@@ -18,8 +18,9 @@ jest.mock("../../../../../app/(private)/pos/_logic/services/getProductPrices", (
 }));
 
 jest.mock("../../../../../app/(private)/pos/_blocks/CustomerPicker", () => ({
-  CustomerPicker: ({ onChange, onOpenQuickAdd }: { onChange: (id: string, dto: unknown) => void; onOpenQuickAdd: () => void }) => (
+  CustomerPicker: ({ onChange, onOpenQuickAdd, branchId }: { onChange: (id: string, dto: unknown) => void; onOpenQuickAdd: () => void; branchId: string | null }) => (
     <>
+      <span data-testid="picker-branch-id">{String(branchId)}</span>
       <button
         type="button"
         onClick={() =>
@@ -210,5 +211,14 @@ describe("PartialInvoiceForm — changing branchId does not retroactively re-pri
 
     expect(screen.getByDisplayValue("100")).toBeInTheDocument();
     expect(mockGetProductPrices).toHaveBeenCalledTimes(1);
+  });
+  it("el buscador de cliente se acota a la sucursal elegida", () => {
+    render(<PartialInvoiceForm branchId="b-zarioz" />);
+    expect(screen.getByTestId("picker-branch-id")).toHaveTextContent("b-zarioz");
+  });
+
+  it("sin sucursal elegida el buscador recibe null explícito", () => {
+    render(<PartialInvoiceForm />);
+    expect(screen.getByTestId("picker-branch-id")).toHaveTextContent("null");
   });
 });

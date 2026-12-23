@@ -31,7 +31,7 @@ interface StampSaleFormProps {
 }
 
 export function StampSaleForm({ initialSaleId, initialSaleLabel }: StampSaleFormProps) {
-  const { form, setField, selectSale, isSubmitting, error, clearError, submit } = useStampSaleForm(initialSaleId, initialSaleLabel);
+  const { form, saleBranchId, setField, selectSale, isSubmitting, error, clearError, submit } = useStampSaleForm(initialSaleId, initialSaleLabel);
   const [showPreview, setShowPreview] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const preview = useInvoicePreview();
@@ -105,6 +105,7 @@ export function StampSaleForm({ initialSaleId, initialSaleLabel }: StampSaleForm
             value={form.customerId}
             onChange={(id) => setField("customerId", id)}
             onOpenQuickAdd={() => setShowQuickAdd(true)}
+            branchId={saleBranchId}
           />
           <p className="mt-1 text-label-sm text-on-surface-variant">
             Cliente que recibirá el CFDI. Por defecto es el cliente de la venta; puedes cambiarlo sin alterar el ticket original.

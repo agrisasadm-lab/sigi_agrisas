@@ -130,7 +130,7 @@ export function QuoteEmitPanel({
           value={selectedCustomerId}
           onChange={onCustomerChange}
           onOpenQuickAdd={onOpenQuickAdd}
-          branchId={selectedBranchId}
+          branchId={selectedBranchId || null}
         />
 
         <div>

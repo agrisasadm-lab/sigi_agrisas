@@ -8,6 +8,7 @@ import {
   SaleNotInvoiceableError,
   SaleAlreadyInvoicedError,
   ReceiverFiscalDataIncompleteError,
+  CustomerNotAvailableInBranchError,
 } from "../../domain/errors";
 import { Invoice } from "../../domain/entities/Invoice";
 import {
@@ -93,6 +94,13 @@ export class StampInvoiceUseCase {
     const customer = effectiveCustomerId
       ? await this.lookupService.findCustomer(effectiveCustomerId)
       : null;
+
+    // Receptor alterno: debe pertenecer a la sucursal de la venta. Se valida antes de
+    // validateReceiver/PAC (sin consumo de timbres). Sin override, el cliente de la venta no se revalida.
+    if (input.customerId && customer && !customer.branchIds.includes(sale.branchId)) {
+      throw new CustomerNotAvailableInBranchError();
+    }
+
     const branch = await this.lookupService.findBranch(sale.branchId);
 
     validateReceiver(

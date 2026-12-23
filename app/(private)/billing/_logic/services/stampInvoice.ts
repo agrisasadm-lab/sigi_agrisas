@@ -44,6 +44,9 @@ export async function stampInvoice(
     if (body.error === "BranchRequired") {
       throw new BranchRequiredError();
     }
+    if (body.error === "CustomerNotAvailableInBranch") {
+      throw new Error("El cliente receptor no pertenece a la sucursal de la venta");
+    }
     throw new Error(messageFromZodErrorBody(body));
   }
 

@@ -30,6 +30,8 @@ import { BranchScopeViolationError } from "../../domain/errors/BranchScopeViolat
 import { InactiveResourceError } from "@/modules/pos/domain/errors/InactiveResourceError";
 import { SaleNotFoundError } from "@/modules/pos/domain/errors/SaleNotFoundError";
 import { CustomerNotFoundError } from "@/modules/customers/domain/errors/CustomerNotFoundError";
+import { CustomerNotAvailableInBranchError } from "../../domain/errors/CustomerNotAvailableInBranchError";
+import { isCustomerInBranch } from "@/shared/infrastructure/customers/customerBranchScope";
 import { allocateFolio } from "@/shared/infrastructure/folios/allocateFolio";
 import { FolioScopeMismatchError } from "@/shared/domain/errors/FolioScopeMismatchError";
 import { FolioScope } from "@/shared/domain/types/FolioScope";
@@ -357,6 +359,14 @@ export class PrismaPaymentRepository implements PaymentRepository {
       .reduce((acc, due) => acc + due, 0);
 
     return Math.max(0, Number(customerRow.currentBalance) - pendingDue);
+  }
+
+  async assertCustomerInBranch(customerId: string, branchId: string): Promise<void> {
+    const exists = await this.prisma.customer.findUnique({ where: { id: customerId }, select: { id: true } });
+    if (!exists) throw new CustomerNotFoundError(customerId);
+    if (!(await isCustomerInBranch(this.prisma, customerId, branchId))) {
+      throw new CustomerNotAvailableInBranchError();
+    }
   }
 
   async getAccountDebt(customerId: string, branchId: string | null): Promise<AccountDebtSummary> {

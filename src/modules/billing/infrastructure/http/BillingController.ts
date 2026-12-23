@@ -31,6 +31,7 @@ import {
   FacturamaCancelError,
   FacturamaCsdError,
   BranchScopeViolationError,
+  CustomerNotAvailableInBranchError,
   InvoiceNoEmailError,
   InvoiceNotStampedError,
   InvoiceEmailSendFailedError,
@@ -274,6 +275,9 @@ export class BillingController {
     }
     if (err instanceof BranchScopeViolationError) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (err instanceof CustomerNotAvailableInBranchError) {
+      return NextResponse.json({ error: "CustomerNotAvailableInBranch" }, { status: 400 });
     }
     throw err;
   }

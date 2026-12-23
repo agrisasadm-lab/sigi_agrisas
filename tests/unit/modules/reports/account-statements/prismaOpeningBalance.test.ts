@@ -4,7 +4,7 @@ import { PrismaAccountStatementRepository } from "@/modules/reports/infrastructu
 function prismaWith(initialBalance: string, debit: string | null, credit: string | null): PrismaClient {
   return {
     customer: {
-      findUnique: jest.fn().mockResolvedValue({
+      findFirst: jest.fn().mockResolvedValue({
         id: "c1", code: "C1", name: "Cliente", currentBalance: "0", initialBalance, creditLimit: null, address: null,
       }),
     },

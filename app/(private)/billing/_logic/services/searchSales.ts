@@ -6,6 +6,8 @@ export interface SaleOption {
   folioLabel: string;
   customerId: string | null;
   customerName: string | null;
+  /** Sucursal de la venta: acota el buscador de receptor alterno. */
+  branchId: string | null;
   total: number;
 }
 
@@ -15,6 +17,7 @@ interface SaleSearchRow {
   folioNumber: number;
   customerId?: string | null;
   customerName?: string | null;
+  branchId?: string | null;
   total: number;
 }
 
@@ -34,6 +37,7 @@ export async function searchSales(search: string, fetchImpl = authFetch): Promis
     folioLabel: s.folioPrefix ? `${s.folioPrefix}-${s.folioNumber}` : String(s.folioNumber),
     customerId: s.customerId ?? null,
     customerName: s.customerName ?? null,
+    branchId: s.branchId ?? null,
     total: s.total,
   }));
 }

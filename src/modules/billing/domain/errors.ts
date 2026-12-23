@@ -12,6 +12,13 @@ export class SaleNotInvoiceableError extends Error {
   }
 }
 
+export class CustomerNotAvailableInBranchError extends Error {
+  constructor() {
+    super("Customer is not available in this branch");
+    this.name = "CustomerNotAvailableInBranchError";
+  }
+}
+
 export class SaleAlreadyInvoicedError extends Error {
   readonly invoiceId: string;
   constructor(saleId: string, invoiceId: string) {

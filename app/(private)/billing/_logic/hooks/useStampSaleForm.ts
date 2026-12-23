@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { stampInvoice } from "../services";
+import { stampInvoice, getSaleBranchId } from "../services";
 import type { Invoice } from "../types/domain";
 
 interface StampSaleFormState {
@@ -16,8 +16,10 @@ interface StampSaleFormState {
 
 interface UseStampSaleFormResult {
   form: StampSaleFormState;
+  /** Sucursal de la venta elegida; acota el buscador de receptor. null = aún desconocida. */
+  saleBranchId: string | null;
   setField: <K extends keyof StampSaleFormState>(key: K, value: StampSaleFormState[K]) => void;
-  selectSale: (saleId: string, saleLabel: string, customerId: string | null) => void;
+  selectSale: (saleId: string, saleLabel: string, customerId: string | null, saleBranchId?: string | null) => void;
   isSubmitting: boolean;
   error: Error | null;
   clearError: () => void;
@@ -40,6 +42,7 @@ export function useStampSaleForm(initialSaleId?: string, initialSaleLabel?: stri
     saleId: initialSaleId ?? "",
     saleLabel: initialSaleLabel ?? "",
   });
+  const [saleBranchId, setSaleBranchId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -49,9 +52,21 @@ export function useStampSaleForm(initialSaleId?: string, initialSaleLabel?: stri
 
   // Selecting a different sale resets the receiver override back to that sale's
   // own customer (or empty) — never carries over the previous sale's override.
-  const selectSale = useCallback((saleId: string, saleLabel: string, customerId: string | null) => {
-    setForm((prev) => ({ ...prev, saleId, saleLabel, customerId: customerId ?? "" }));
-  }, []);
+  const selectSale = useCallback(
+    (saleId: string, saleLabel: string, customerId: string | null, branchId: string | null = null) => {
+      setForm((prev) => ({ ...prev, saleId, saleLabel, customerId: customerId ?? "" }));
+      setSaleBranchId(branchId);
+    },
+    []
+  );
+
+  // Venta precargada por id (/billing/new?saleId=): resolver su sucursal para acotar el buscador de receptor.
+  useEffect(() => {
+    if (!initialSaleId) return;
+    let cancelled = false;
+    getSaleBranchId(initialSaleId).then((b) => { if (!cancelled) setSaleBranchId(b); });
+    return () => { cancelled = true; };
+  }, [initialSaleId]);
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -80,5 +95,5 @@ export function useStampSaleForm(initialSaleId?: string, initialSaleLabel?: stri
     }
   }, [form, router]);
 
-  return { form, setField, selectSale, isSubmitting, error, clearError, submit };
+  return { form, saleBranchId, setField, selectSale, isSubmitting, error, clearError, submit };
 }

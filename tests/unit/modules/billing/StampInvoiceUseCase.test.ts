@@ -19,6 +19,7 @@ import {
   SaleNotInvoiceableError,
   SaleAlreadyInvoicedError,
   ReceiverFiscalDataIncompleteError,
+  CustomerNotAvailableInBranchError,
 } from "../../../../src/modules/billing/domain/errors";
 import type { BillingLookupService, SaleForBilling } from "../../../../src/modules/billing/application/ports/BillingLookupService";
 import { GetTicketSettingsUseCase } from "../../../../src/modules/settings/application/use-cases/GetTicketSettingsUseCase";
@@ -50,6 +51,7 @@ const OTHER_CUSTOMER = {
   cfdiUse: "G03",
   taxZipCode: "01000",
   email: "otro@ejemplo.com",
+  branchIds: ["branch-uuid-1"],
 };
 
 const BRANCH_ID = "branch-uuid-1";
@@ -66,6 +68,7 @@ const CUSTOMER = {
   cfdiUse: "G03",
   taxZipCode: "45010",
   email: "cliente@ejemplo.com",
+  branchIds: ["branch-uuid-1"],
 };
 
 function makeSale(overrides: Partial<SaleForBilling> = {}): SaleForBilling {
@@ -278,6 +281,26 @@ describe("StampInvoiceUseCase", () => {
       expect(lookup.findCustomer).toHaveBeenCalledWith(CUSTOMER_ID);
       expect(invoice.customerId).toBe(CUSTOMER_ID);
       expect(invoice.receiverRfc).toBe(CUSTOMER.rfc);
+    });
+
+    it("customer override from another branch → CustomerNotAvailableInBranchError — does NOT call gateway nor persist", async () => {
+      const repo = new InMemoryInvoiceRepository();
+      const gateway = new FakeFacturamaGateway();
+      const stampSpy = jest.spyOn(gateway, "stamp");
+      const foreign = { ...OTHER_CUSTOMER, branchIds: ["branch-uuid-pradera"] };
+      const lookup: BillingLookupService = {
+        findSaleWithItems: jest.fn().mockResolvedValue(makeSale()),
+        findCustomer: jest.fn().mockResolvedValue(foreign),
+        findBranch: jest.fn().mockResolvedValue({ id: BRANCH_ID, code: "MATRIZ", name: "Matriz", address: "45010" }),
+        findHeadquarters: jest.fn().mockResolvedValue({ id: BRANCH_ID, code: "MATRIZ", name: "Matriz", address: "45010" }),
+      };
+      const uc = new StampInvoiceUseCase(repo, gateway, lookup, undefined, store);
+
+      await expect(
+        uc.execute({ type: "sale", saleId: SALE_ID, customerId: OTHER_CUSTOMER_ID }, CREATOR_ID, BRANCH_ID)
+      ).rejects.toThrow(CustomerNotAvailableInBranchError);
+
+      expect(stampSpy).not.toHaveBeenCalled();
     });
 
     it("customer override not found → ReceiverFiscalDataIncompleteError — does NOT call gateway", async () => {

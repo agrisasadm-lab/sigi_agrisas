@@ -148,6 +148,11 @@ export interface CreateAccountPaymentInput {
 export interface PaymentRepository {
   createCompleted(input: CreatePaymentInput): Promise<PaymentWithSale>;
   createAccountCompleted(input: CreateAccountPaymentInput): Promise<PaymentWithSale>;
+  /**
+   * Verifica que el cliente exista y tenga membresía (`customer_branches`) en la sucursal.
+   * Lanza CustomerNotFoundError si no existe y CustomerNotAvailableInBranchError si no pertenece a la sucursal.
+   */
+  assertCustomerInBranch(customerId: string, branchId: string): Promise<void>;
   /** branchId: null = resolved as "all branches" (bypass, no explicit branchId); otherwise scoped to that branch. */
   getAccountDebt(customerId: string, branchId: string | null): Promise<AccountDebtSummary>;
   markCancelled(id: string, reason: string | null, userId: string): Promise<PaymentWithSale>;

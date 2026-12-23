@@ -888,6 +888,58 @@ describe("ReportsController - getAccountStatementLedger", () => {
     expect(res.status).toBe(403);
   });
 
+  describe("membresía de cliente en la sucursal (sin bypass)", () => {
+    const FOREIGN_CUSTOMER_ID = "44444444-4444-4444-4444-444444444444";
+    const readOnlyAuthz = () =>
+      makeAuthz({
+        userCan: jest.fn().mockImplementation(async (_id, key) => key === "reports:account_statements_read"),
+      });
+
+    it("404 en el detalle de un cliente que sólo pertenece a otra sucursal", async () => {
+      const foreign = accCustomer({ id: FOREIGN_CUSTOMER_ID, code: "C002", name: "Cliente Ajeno", branchIds: [OTHER_BRANCH] });
+      const ctrl = makeAccountController([foreign], [], readOnlyAuthz());
+      const res = await ctrl.getAccountStatementLedger(
+        req(`${BASE_URL}/account-statements/${FOREIGN_CUSTOMER_ID}`, authHeaders(BRANCH_ID)),
+        FOREIGN_CUSTOMER_ID
+      );
+      expect(res.status).toBe(404);
+    });
+
+    it("200 en el detalle de un cliente de su sucursal", async () => {
+      const own = accCustomer({ branchIds: [BRANCH_ID] });
+      const ctrl = makeAccountController([own], [accSaleMovement()], readOnlyAuthz());
+      const res = await ctrl.getAccountStatementLedger(
+        req(`${BASE_URL}/account-statements/${CUSTOMER_ID}`, authHeaders(BRANCH_ID)),
+        CUSTOMER_ID
+      );
+      expect(res.status).toBe(200);
+    });
+
+    it("el resumen sólo lista clientes de su sucursal", async () => {
+      const own = accCustomer({ branchIds: [BRANCH_ID] });
+      const foreign = accCustomer({ id: FOREIGN_CUSTOMER_ID, code: "C002", name: "Cliente Ajeno", branchIds: [OTHER_BRANCH] });
+      const ctrl = makeAccountController([own, foreign], [], readOnlyAuthz());
+      const res = await ctrl.getAccountStatementsSummary(
+        req(`${BASE_URL}/account-statements`, authHeaders(BRANCH_ID))
+      );
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.items.map((i: { customerId: string }) => i.customerId)).toEqual([CUSTOMER_ID]);
+      expect(body.total).toBe(1);
+    });
+
+    it("404 en el recibo de anticipo de un cliente que sólo pertenece a otra sucursal", async () => {
+      const foreign = accCustomer({ branchIds: [OTHER_BRANCH] });
+      const ctrl = makeAccountController([foreign], [], readOnlyAuthz(), [accReceipt()]);
+      const res = await ctrl.getAnticipoReceipt(
+        req(`${BASE_URL}/account-statements/${CUSTOMER_ID}/payments/${PAYMENT_ID}/receipt`, authHeaders(BRANCH_ID)),
+        CUSTOMER_ID,
+        PAYMENT_ID
+      );
+      expect(res.status).toBe(404);
+    });
+  });
+
   const ledgerWithMovements = async (count: number, format: "pdf" | "xlsx") => {
     const movements: InMemoryStatementMovement[] = Array.from({ length: count }, (_, i) =>
       accSaleMovement({

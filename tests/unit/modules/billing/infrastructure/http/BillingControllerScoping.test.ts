@@ -522,3 +522,34 @@ describe("BillingController — branch scoping: stamp standalone", () => {
     expect(findHeadquarters).not.toHaveBeenCalled();
   });
 });
+
+describe("BillingController — stamp from sale: receptor de otra sucursal", () => {
+  const SALE_ID = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+  const FOREIGN_CUSTOMER_ID = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+
+  it("400 CustomerNotAvailableInBranch cuando el customerId override no pertenece a la sucursal de la venta", async () => {
+    const lookup = makeLookup({
+      findSaleWithItems: jest.fn().mockResolvedValue(makeSale(VALID_BRANCH)),
+      findCustomer: jest.fn().mockResolvedValue({
+        id: FOREIGN_CUSTOMER_ID,
+        name: "Cliente PRADERA",
+        legalName: "Cliente PRADERA SA",
+        rfc: "CAN850101AAA",
+        taxRegime: "601",
+        cfdiUse: "G03",
+        taxZipCode: "45010",
+        email: null,
+        branchIds: [OTHER_BRANCH],
+      }),
+    });
+    const { controller, repo } = buildController({ lookup, authz: makeAuthz({ grantBilling: true }) });
+
+    const res = await controller.stamp(
+      req("POST", "/admin/invoices", { saleId: SALE_ID, customerId: FOREIGN_CUSTOMER_ID })
+    );
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "CustomerNotAvailableInBranch" });
+    expect(await repo.findStampedBySale(SALE_ID)).toBeNull();
+  });
+});

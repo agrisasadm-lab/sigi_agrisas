@@ -10,6 +10,8 @@ const config: Config = {
         "<rootDir>/tests/unit/modules/**/*.test.ts",
         "<rootDir>/tests/unit/security/**/*.test.ts",
         "<rootDir>/tests/unit/api/**/*.test.ts",
+        "<rootDir>/tests/unit/architecture/**/*.test.ts",
+        "<rootDir>/tests/unit/shared/**/*.test.ts",
         "<rootDir>/tests/integration/**/*.test.ts",
       ],
       moduleNameMapper: {

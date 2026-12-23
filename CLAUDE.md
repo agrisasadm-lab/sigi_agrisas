@@ -248,6 +248,8 @@ if (!bypass && resourceBranchId !== req.headers.get("x-user-branch-id")) return 
 
 Helpers: `enforceBranchScope(req, resourceBranchId)` y `resolveScopedBranchId(req, requestedBranchId)` en `src/modules/rbac/infrastructure/http/enforceBranchScope.ts`. El permiso `branches:access_all` (sólo `admin`) es el único bypass.
 
+**Clientes (membresía `customer_branches`)**: un cliente es visible en una sucursal sólo si tiene membresía en ella. **Toda** consulta masiva a clientes (`prisma.customer.findMany/findFirst/count`) compone `customerInBranchWhere(branchId)` de `src/shared/infrastructure/customers/customerBranchScope.ts` (y `isCustomerInBranch` para validar un id). Aplica a catálogo, POS, cotizaciones, estado de cuenta, abonos a cuenta y facturación; un cliente ajeno responde 404 en lecturas y 400 `CustomerNotAvailableInBranch` en escrituras. Guardarraíl: `tests/unit/architecture/customer-branch-scope.test.ts` falla ante una consulta sin el helper (su allowlist sólo puede encoger). En UI, `CustomerPicker` exige `branchId` (`null` explícito sólo para bypass sin sucursal elegida).
+
 ## Sucursal matriz (HQ)
 
 `branches.is_headquarters BOOLEAN DEFAULT FALSE` con índice único parcial `branches_hq_idx ON branches(is_headquarters) WHERE is_headquarters = TRUE`. Crear/editar a `true` cuando ya hay otra → 409 `{"error":"Another branch is already marked as headquarters"}`. Cero matrices está permitido (sólo bloquea editar tickets completados).
@@ -605,6 +607,6 @@ Workflow obligatorio: ver "Protocolo de desarrollo (obligatorio) — SDD con Ope
 
 Specs canónicas (source of truth para reglas finas): ver `openspec/specs/<capability>/spec.md`.
 
-Changes archivados (en orden cronológico): create-auth-api, add-login-ui, fix-login, emit-token-on-register, panel-front, add-roles-permissions, add-roles-ui, admin-users-crud, users-ui, logout-ui, crud-settings-models, add-catalogs-ui, add-providers-crud, add-providers-ui, inventory-backend, ui-ux-inventory, add-pos, ui-ux-pos, add-quotes-crud, ui-ux-quotes, apis-devoluciones, ui-ux-devoluciones, api-abonos, dosification-surcharge-settings, add-ticket-issuer-fiscal-data, remove-ticket-header-text, prevent-supabase-sleep.
+Changes archivados (en orden cronológico): create-auth-api, add-login-ui, fix-login, emit-token-on-register, panel-front, add-roles-permissions, add-roles-ui, admin-users-crud, users-ui, logout-ui, crud-settings-models, add-catalogs-ui, add-providers-crud, add-providers-ui, inventory-backend, ui-ux-inventory, add-pos, ui-ux-pos, add-quotes-crud, ui-ux-quotes, apis-devoluciones, ui-ux-devoluciones, api-abonos, dosification-surcharge-settings, add-ticket-issuer-fiscal-data, remove-ticket-header-text, prevent-supabase-sleep, enforce-customer-branch-visibility.
 
 Changes activos: ver `openspec/changes/` (excluyendo `archive/`).

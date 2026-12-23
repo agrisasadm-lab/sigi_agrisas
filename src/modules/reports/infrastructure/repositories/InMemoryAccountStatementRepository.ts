@@ -19,6 +19,8 @@ export interface InMemoryStatementCustomer {
   initialBalance?: number;
   creditLimit: number | null;
   address?: string | null;
+  /** Sucursales con membresía. Sin definir = visible en todas (compatibilidad con tests previos). */
+  branchIds?: string[];
 }
 
 export type InMemoryStatementMovement = RawAccountMovement & { customerId: string };
@@ -49,11 +51,15 @@ export class InMemoryAccountStatementRepository implements AccountStatementRepos
     private readonly receipts: InMemoryAnticipoReceipt[] = []
   ) {}
 
+  private visible(c: InMemoryStatementCustomer, branchId?: string | null): boolean {
+    return !branchId || !c.branchIds || c.branchIds.includes(branchId);
+  }
+
   async summary(
     filters: AccountStatementSummaryFilters,
     pagination: { page: number; pageSize: number }
   ): Promise<AccountSummaryResult> {
-    let filtered = [...this.customers];
+    let filtered = this.customers.filter((c) => this.visible(c, filters.branchId));
 
     if (filters.onlyWithBalance) {
       filtered = filtered.filter((c) => c.currentBalance !== 0);
@@ -105,7 +111,7 @@ export class InMemoryAccountStatementRepository implements AccountStatementRepos
     filters: AccountStatementLedgerFilters
   ): Promise<AccountLedgerData | null> {
     const customer = this.customers.find((c) => c.id === customerId);
-    if (!customer) return null;
+    if (!customer || !this.visible(customer, filters.branchId)) return null;
 
     const allMine = this.movements
       .filter((m) => m.customerId === customerId)
@@ -164,6 +170,8 @@ export class InMemoryAccountStatementRepository implements AccountStatementRepos
     paymentId: string,
     branchId: string | null
   ): Promise<AnticipoReceiptData | null> {
+    const customer = this.customers.find((c) => c.id === customerId);
+    if (customer && !this.visible(customer, branchId)) return null;
     const r = this.receipts.find(
       (x) =>
         x.paymentId === paymentId &&

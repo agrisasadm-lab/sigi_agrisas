@@ -11,6 +11,7 @@ import {
 } from "../../domain/value-objects/AccountStatementFilters";
 import { RawAccountMovement } from "../../domain/value-objects/AccountMovement";
 import { computeOpeningBalance } from "../../domain/services/computeOpeningBalance";
+import { customerInBranchWhere } from "@/shared/infrastructure/customers/customerBranchScope";
 
 function endOfDay(date: Date): Date {
   const d = new Date(date);
@@ -36,6 +37,7 @@ export class PrismaAccountStatementRepository implements AccountStatementReposit
     pagination: { page: number; pageSize: number }
   ): Promise<AccountSummaryResult> {
     const customerWhere: Prisma.CustomerWhereInput = {
+      ...customerInBranchWhere(filters.branchId),
       ...(filters.onlyWithBalance ? { currentBalance: { not: 0 } } : {}),
       ...(filters.search
         ? {
@@ -118,8 +120,8 @@ export class PrismaAccountStatementRepository implements AccountStatementReposit
     customerId: string,
     filters: AccountStatementLedgerFilters
   ): Promise<AccountLedgerData | null> {
-    const customer = await this.prisma.customer.findUnique({
-      where: { id: customerId },
+    const customer = await this.prisma.customer.findFirst({
+      where: { id: customerId, ...customerInBranchWhere(filters.branchId) },
       select: {
         id: true,
         code: true,
@@ -262,6 +264,7 @@ export class PrismaAccountStatementRepository implements AccountStatementReposit
         id: paymentId,
         customerId,
         ...(branchId ? { branchId } : {}),
+        customer: customerInBranchWhere(branchId),
       },
       select: {
         id: true,

@@ -7,3 +7,4 @@ export { sendInvoiceEmail } from "./sendInvoiceEmail";
 export { listSaleInvoices } from "./listSaleInvoices";
 export { uploadCsd } from "./uploadCsd";
 export { getCsdStatus } from "./getCsdStatus";
+export { getSaleBranchId } from "./getSaleBranchId";

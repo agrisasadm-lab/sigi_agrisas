@@ -10,6 +10,7 @@ import { CustomerNotFoundError } from "../../domain/errors/CustomerNotFoundError
 import { CustomerCodeAlreadyInUseError } from "../../domain/errors/CustomerCodeAlreadyInUseError";
 import { CustomerRfcAlreadyInUseError } from "../../domain/errors/CustomerRfcAlreadyInUseError";
 import { isPrismaUniqueError, isPrismaNotFoundError } from "@/shared/infrastructure/prisma/errors";
+import { customerInBranchWhere } from "@/shared/infrastructure/customers/customerBranchScope";
 
 const WITH_BRANCHES = { branches: { select: { branchId: true } } } satisfies Prisma.CustomerInclude;
 
@@ -67,7 +68,7 @@ export class PrismaCustomerRepository implements CustomerRepository {
             ],
           }
         : {}),
-      ...(branchId ? { branches: { some: { branchId } } } : {}),
+      ...customerInBranchWhere(branchId),
     };
 
     const [rows, total] = await Promise.all([

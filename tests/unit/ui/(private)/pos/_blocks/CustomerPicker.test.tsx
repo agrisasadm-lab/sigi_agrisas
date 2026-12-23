@@ -59,7 +59,7 @@ describe("CustomerPicker — badge de adeudo", () => {
       refresh: jest.fn(),
     });
 
-    render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} />);
+    render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} branchId={null} />);
 
     await userEvent.setup().click(screen.getByPlaceholderText(/Buscar por nombre o RFC/i));
     expect(screen.getByText(/Adeudo/i)).toBeInTheDocument();
@@ -75,7 +75,7 @@ describe("CustomerPicker — badge de adeudo", () => {
       refresh: jest.fn(),
     });
 
-    render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} />);
+    render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} branchId={null} />);
 
     await userEvent.setup().click(screen.getByPlaceholderText(/Buscar por nombre o RFC/i));
     expect(screen.queryByText(/Adeudo/i)).not.toBeInTheDocument();
@@ -90,7 +90,7 @@ describe("CustomerPicker — badge de adeudo", () => {
       refresh: jest.fn(),
     });
 
-    render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} />);
+    render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} branchId={null} />);
 
     await userEvent.setup().click(screen.getByPlaceholderText(/Buscar por nombre o RFC/i));
     expect(screen.getByText("+ Nuevo cliente")).toBeInTheDocument();
@@ -114,7 +114,7 @@ describe("CustomerPicker — badge de adeudo", () => {
       refresh: jest.fn(),
     });
 
-    render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} />);
+    render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} branchId={null} />);
 
     await userEvent.setup().click(screen.getByPlaceholderText(/Buscar por nombre o RFC/i));
     expect(screen.queryByText("+ Nuevo cliente")).not.toBeInTheDocument();
@@ -132,5 +132,18 @@ describe("CustomerPicker — badge de adeudo", () => {
     render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} branchId="b-zarioz" />);
 
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ branchId: "b-zarioz" }));
+  });
+  it("con branchId null (bypass sin sucursal elegida) busca sin filtro de sucursal", () => {
+    const spy = jest.spyOn(useCustomerSearchModule, "useCustomerSearch").mockReturnValue({
+      items: [],
+      isLoading: false,
+      total: 0,
+      error: null,
+      refresh: jest.fn(),
+    });
+
+    render(<CustomerPicker value="" onChange={jest.fn()} onOpenQuickAdd={jest.fn()} branchId={null} />);
+
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ branchId: undefined }));
   });
 });

@@ -10,13 +10,15 @@ jest.mock("next/navigation", () => ({
 
 jest.mock("../../../../../app/(private)/billing/_logic/services", () => ({
   stampInvoice: jest.fn(),
+  getSaleBranchId: jest.fn().mockResolvedValue(null),
 }));
 
 import { useStampSaleForm } from "../../../../../app/(private)/billing/_logic/hooks/useStampSaleForm";
-import { stampInvoice } from "../../../../../app/(private)/billing/_logic/services";
+import { stampInvoice, getSaleBranchId } from "../../../../../app/(private)/billing/_logic/services";
 import { SaleAlreadyInvoicedError } from "../../../../../app/(private)/billing/_logic/errors";
 
 const mockStamp = stampInvoice as jest.MockedFunction<typeof stampInvoice>;
+const mockGetSaleBranchId = getSaleBranchId as jest.MockedFunction<typeof getSaleBranchId>;
 
 function makeInvoice(id = "inv-1") {
   return { id, status: "stamped" } as Parameters<typeof mockStamp>[0] extends any ? any : never;
@@ -144,5 +146,26 @@ describe("useStampSaleForm", () => {
     await act(async () => { await result.current.submit(); });
     const payload = mockStamp.mock.calls[0][0] as unknown as Record<string, unknown>;
     expect(payload).not.toHaveProperty("customerId");
+  });
+  it("selectSale guarda la sucursal de la venta para acotar el buscador de receptor", () => {
+    const { result } = renderHook(() => useStampSaleForm());
+    expect(result.current.saleBranchId).toBeNull();
+    act(() => result.current.selectSale("s-1", "TK-1", "cust-1", "branch-zarioz"));
+    expect(result.current.saleBranchId).toBe("branch-zarioz");
+  });
+
+  it("al cambiar de venta sin sucursal conocida la sucursal previa no se arrastra", () => {
+    const { result } = renderHook(() => useStampSaleForm());
+    act(() => result.current.selectSale("s-1", "TK-1", "cust-1", "branch-zarioz"));
+    act(() => result.current.selectSale("s-2", "TK-2", null));
+    expect(result.current.saleBranchId).toBeNull();
+  });
+
+  it("con initialSaleId resuelve la sucursal de la venta precargada", async () => {
+    mockGetSaleBranchId.mockResolvedValueOnce("branch-pradera");
+    const { result } = renderHook(() => useStampSaleForm("s-initial", "TK-001"));
+    await act(async () => { await Promise.resolve(); });
+    expect(mockGetSaleBranchId).toHaveBeenCalledWith("s-initial");
+    expect(result.current.saleBranchId).toBe("branch-pradera");
   });
 });

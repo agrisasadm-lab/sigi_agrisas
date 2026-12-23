@@ -9,7 +9,7 @@ import { formatMxCurrency } from "../../../_lib/formatMxCurrency";
 interface SalePickerFieldProps {
   value: string;
   label: string;
-  onSelect: (id: string, label: string, customerId: string | null) => void;
+  onSelect: (id: string, label: string, customerId: string | null, branchId?: string | null) => void;
 }
 
 export function SalePickerField({ value, label, onSelect }: SalePickerFieldProps) {
@@ -20,7 +20,7 @@ export function SalePickerField({ value, label, onSelect }: SalePickerFieldProps
     const lbl = `${opt.folioLabel} · ${opt.customerName ?? "Sin cliente"} · ${formatMxCurrency(opt.total)}`;
     setQuery(lbl);
     setOpen(false);
-    onSelect(opt.id, lbl, opt.customerId);
+    onSelect(opt.id, lbl, opt.customerId, opt.branchId);
   }
 
   return (
